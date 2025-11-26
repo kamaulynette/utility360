@@ -1,0 +1,90 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Project specific
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Uploads and exports
+static/uploads/*
+exports/*
+!static/uploads/.gitkeep
+!exports/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Backup files
+*.backup
+*.bak
+*~
+*.backup_*
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Environment files (but keep .env.example)
+.env
+!.env.example
+
+# MongoDB
+*.mongodump
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+
+
+#echo "# utility360" >> README.md
+#git init
+#git add .
+#git commit -m "Initial commit for utility360"
+#git branch -M main
+#git remote add origin https://github.com/kamaulynette/utility360.git
+#git push -u origin main
