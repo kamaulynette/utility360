@@ -4,7 +4,7 @@
     <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
       <option name="ignoredPackages">
         <value>
-          <list size="31">
+          <list size="39">
             <item index="0" class="java.lang.String" itemvalue="scipy" />
             <item index="1" class="java.lang.String" itemvalue="motor" />
             <item index="2" class="java.lang.String" itemvalue="dnspython" />
@@ -36,6 +36,14 @@
             <item index="28" class="java.lang.String" itemvalue="bcrypt" />
             <item index="29" class="java.lang.String" itemvalue="flask-debugtoolbar" />
             <item index="30" class="java.lang.String" itemvalue="Flask-Session" />
+            <item index="31" class="java.lang.String" itemvalue="itsdangerous" />
+            <item index="32" class="java.lang.String" itemvalue="Pillow" />
+            <item index="33" class="java.lang.String" itemvalue="pandas" />
+            <item index="34" class="java.lang.String" itemvalue="email-validator" />
+            <item index="35" class="java.lang.String" itemvalue="africastalking" />
+            <item index="36" class="java.lang.String" itemvalue="pytz" />
+            <item index="37" class="java.lang.String" itemvalue="Jinja2" />
+            <item index="38" class="java.lang.String" itemvalue="openpyxl" />
           </list>
         </value>
       </option>

@@ -69,7 +69,7 @@ Thumbs.db
 
 # Environment files (but keep .env.example)
 .env
-!.env.example
+!.env
 
 # MongoDB
 *.mongodump
