@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Properties{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Properties</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
+        <i class="fas fa-plus"></i> Add Property
+    </button>
+</div>
+
+<div class="row g-4">
+    {% for property in properties %}
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title">{{ property.property_name }}</h5>
+                    <span class="badge bg-{% if property.property_type == 'residential' %}primary{% else %}success{% endif %}">
+                        {{ property.property_type|title }}
+                    </span>
+                </div>
+                <p class="card-text">
+                    <i class="fas fa-map-marker-alt"></i> {{ property.address }}<br>
+                    <i class="fas fa-door-open"></i> {{ property.units_count }} {{ property.unit_type|title }}<br>
+                    <small class="text-muted">Type: {{ property.unit_type|title }}</small>
+                </p>
+                <div class="d-grid gap-2">
+                    <a href="#" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye"></i> View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not properties %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                <h5>No properties yet</h5>
+                <p class="text-muted">Start by adding your first property</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
+                    <i class="fas fa-plus"></i> Add Property
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Property Modal -->
+<div class="modal fade" id="addPropertyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Property</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_property') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Property Name</label>
+                                <input type="text" class="form-control" name="property_name" placeholder="e.g., Sunset Apartments" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Property Type</label>
+                                <select class="form-select" name="property_type" required>
+                                    <option value="">Select Type...</option>
+                                    <option value="residential">Residential</option>
+                                    <option value="commercial">Commercial</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" name="address" rows="2" placeholder="Enter full address" required></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Unit Type</label>
+                                <select class="form-select" name="unit_type" id="unitTypeSelect" required>
+                                    <option value="">Select Unit Type...</option>
+                                    <option value="room">Rooms</option>
+                                    <option value="apartment">Apartments</option>
+                                    <option value="shop">Shops</option>
+                                    <option value="office">Offices</option>
+                                    <option value="warehouse">Warehouses</option>
+                                    <option value="studio">Studios</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Number of Units</label>
+                                <input type="number" class="form-control" name="units_count" min="1" placeholder="e.g., 10" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <small>
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> For each unit, three meters (Water, Electricity, Gas) will be automatically created.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Property</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

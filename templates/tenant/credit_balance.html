@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Credit Balance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>My Credit Balance</h1>
+    <a href="{{ url_for('tenant_dashboard') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-wallet fa-3x text-success mb-3"></i>
+                <h2 class="text-success">KES {{ "%.2f"|format(credit_balance) }}</h2>
+                <p class="text-muted mb-0">Available Credit</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Credit History</h5>
+            </div>
+            <div class="card-body">
+                {% if credit_history %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Invoice</th>
+                                <th>Amount</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for credit in credit_history %}
+                            <tr>
+                                <td>{{ credit.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ credit.invoice }}</td>
+                                <td class="text-success"><strong>KES {{ "%.2f"|format(credit.amount) }}</strong></td>
+                                <td><span class="badge bg-info">{{ credit.type|title }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted py-4">No credit history</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

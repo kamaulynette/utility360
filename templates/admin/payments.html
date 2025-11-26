@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-money-check-alt"></i> Payment Management</h1>
+    <div>
+        <span class="badge bg-warning">{{ payments|selectattr('status', 'equalto', 'pending')|list|length }} Pending</span>
+        <span class="badge bg-success ms-2">{{ payments|selectattr('status', 'equalto', 'verified')|list|length }} Verified</span>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pending" type="button">
+            <i class="fas fa-clock"></i> Pending Verification
+            <span class="badge bg-warning ms-2">{{ payments|selectattr('status', 'equalto', 'pending')|list|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#verified" type="button">
+            <i class="fas fa-check-circle"></i> Verified
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#all" type="button">
+            <i class="fas fa-list"></i> All Payments
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- Pending Payments Tab -->
+    <div class="tab-pane fade show active" id="pending">
+        {% set pending_payments = payments|selectattr('status', 'equalto', 'pending')|list %}
+        {% if pending_payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Tenant</th>
+                        <th>Invoice</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Details</th>
+                        <th>Receipt</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in pending_payments %}
+                    <tr>
+                        <td>
+                            <strong>{{ payment.created_at.strftime('%Y-%m-%d') }}</strong><br>
+                            <small class="text-muted">{{ payment.created_at.strftime('%H:%M:%S') }}</small>
+                        </td>
+                        <td>
+                            <i class="fas fa-user"></i> <strong>{{ payment.tenant_name }}</strong><br>
+                            {% if payment.get('phone_number') %}
+                            <small class="text-muted">📱 {{ payment.phone_number }}</small>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ payment.invoice_number }}</span></td>
+                        <td><strong class="text-success">KES {{ "%.2f"|format(payment.amount) }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ payment.payment_method|title }}</span></td>
+                        <td>
+                            <small>
+                                {% if payment.get('mpesa_transaction_code') %}
+                                <strong>M-Pesa Code:</strong> {{ payment.mpesa_transaction_code }}<br>
+                                {% endif %}
+                                {% if payment.get('bank_reference') %}
+                                <strong>Ref:</strong> {{ payment.bank_reference }}<br>
+                                {% endif %}
+                                {% if payment.get('payment_notes') %}
+                                <strong>Notes:</strong> {{ payment.payment_notes[:30] }}...<br>
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            {% if payment.get('receipt_filename') %}
+                            <a href="{{ url_for('view_payment_receipt', payment_id=payment._id) }}"
+                               class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="fas fa-file-download"></i> View
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-success"
+                                    onclick="U360.payments.showVerifyModal('{{ payment._id }}', '{{ payment.tenant_name }}', {{ payment.amount }})">
+                                <i class="fas fa-check"></i> Verify
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+            <h5>All payments verified!</h5>
+            <p class="text-muted">No pending payments at the moment</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Verified Payments Tab -->
+    <div class="tab-pane fade" id="verified">
+        {% set verified_payments = payments|selectattr('status', 'equalto', 'verified')|list %}
+        {% if verified_payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Payment Date</th>
+                        <th>Verified Date</th>
+                        <th>Tenant</th>
+                        <th>Invoice</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Receipt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in verified_payments %}
+                    <tr>
+                        <td>{{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ payment.get('verified_at').strftime('%Y-%m-%d %H:%M') if payment.get('verified_at') else '-' }}</td>
+                        <td>{{ payment.tenant_name }}</td>
+                        <td><span class="badge bg-info">{{ payment.invoice_number }}</span></td>
+                        <td><strong>KES {{ "%.2f"|format(payment.amount) }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ payment.payment_method|title }}</span></td>
+                        <td>
+                            {% if payment.get('receipt_filename') %}
+                            <a href="{{ url_for('view_payment_receipt', payment_id=payment._id) }}"
+                               class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No verified payments yet</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- All Payments Tab -->
+    <div class="tab-pane fade" id="all">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Tenant</th>
+                        <th>Invoice #</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Receipt</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ payment.tenant_name }}</td>
+                        <td>{{ payment.invoice_number }}</td>
+                        <td><strong>KES {{ "%.2f"|format(payment.amount) }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ payment.payment_method|title }}</span></td>
+                        <td>
+                            {% if payment.status == 'verified' %}
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Verified</span>
+                            {% elif payment.status == 'failed' %}
+                            <span class="badge bg-danger"><i class="fas fa-times"></i> Failed</span>
+                            {% else %}
+                            <span class="badge bg-warning"><i class="fas fa-clock"></i> Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.get('receipt_filename') %}
+                            <a href="{{ url_for('view_payment_receipt', payment_id=payment._id) }}"
+                               class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if payment.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('verify_payment', payment_id=payment._id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="fas fa-check"></i> Verify
+                                </button>
+                            </form>
+                            {% else %}
+                            <small class="text-muted">
+                                {{ payment.get('verified_at').strftime('%Y-%m-%d') if payment.get('verified_at') else '-' }}
+                            </small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-money-bill-wave fa-3x text-muted mb-3"></i>
+            <h5>No payments yet</h5>
+            <p class="text-muted">Tenant payments will appear here</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Verification Modal -->
+<div class="modal fade" id="verifyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle"></i> Verify Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to verify this payment?</p>
+                <div id="verifyDetails"></div>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle"></i>
+                    <small><strong>Note:</strong> If the invoice is fully paid, all meters will be automatically reset to zero.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="verifyForm">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check"></i> Confirm Verification
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

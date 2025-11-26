@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}Tenants{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-users"></i> Tenants Management</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTenantModal">
+        <i class="fas fa-user-plus"></i> Add Tenant
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if tenants %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tenant Name</th>
+                        <th>Contact</th>
+                        <th>Property & Unit</th>
+                        <th>Monthly Rent</th>
+                        <th>Credit Balance</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tenant in tenants %}
+                    <tr>
+                        <td>
+                            <strong>{{ tenant.full_name }}</strong><br>
+                            <small class="text-muted">ID: {{ tenant._id }}</small>
+                        </td>
+                        <td>
+                            <small>
+                                <i class="fas fa-envelope"></i> {{ tenant.email }}<br>
+                                <i class="fas fa-phone"></i> {{ tenant.phone }}
+                            </small>
+                        </td>
+                        <td>
+                            <strong>{{ tenant.property_name }}</strong><br>
+                            <span class="badge bg-info">{{ tenant.unit_number }}</span>
+                        </td>
+                        <td><strong class="text-success">KES {{ "%.2f"|format(tenant.get('rent_amount', 0)) }}</strong></td>
+                        <td>
+                            {% set credit = tenant.get('credit_balance', 0) %}
+                            {% if credit > 0 %}
+                            <span class="badge bg-success">KES {{ "%.2f"|format(credit) }}</span>
+                            {% else %}
+                            <span class="text-muted">KES 0.00</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if tenant.get('is_active', True) %}
+                            <span class="badge bg-success"><i class="fas fa-check-circle"></i> Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        onclick="editTenant('{{ tenant._id }}', '{{ tenant.full_name }}', {{ tenant.get('rent_amount', 0) }})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('delete_tenant', tenant_id=tenant._id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Remove {{ tenant.full_name }}? The unit will become vacant but meters will retain their readings.')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <h5>No tenants yet</h5>
+            <p class="text-muted">Add tenants to start managing utilities</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTenantModal">
+                <i class="fas fa-user-plus"></i> Add First Tenant
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Tenant Modal - FIXED -->
+<div class="modal fade" id="addTenantModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus"></i> Add New Tenant</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_tenant') }}" id="addTenantForm">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Important:</strong> Set the monthly rent amount - this will be included in monthly invoices along with utility charges.
+                    </div>
+
+                    <h6 class="mb-3">Personal Information</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Full Name</strong> <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="full_name" required placeholder="e.g., John Doe">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Phone Number</strong> <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" name="phone" required placeholder="e.g., 0712345678">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Email Address</strong> <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" name="email" required placeholder="e.g., john@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Password</strong> <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" required minlength="6" placeholder="Minimum 6 characters">
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <h6 class="mb-3">Property & Unit Assignment</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Property</strong> <span class="text-danger">*</span></label>
+                            <select class="form-select" name="property_id" id="propertySelect" required>
+                                <option value="">Select Property...</option>
+                                {% for property in properties %}
+                                <option value="{{ property._id }}">{{ property.property_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Unit</strong> <span class="text-danger">*</span></label>
+                            <select class="form-select" name="unit_number" id="unitSelect" required>
+                                <option value="">Select unit...</option>
+                            </select>
+                            <small class="text-muted">Only vacant units are shown</small>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <h6 class="mb-3">Rent Information</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Monthly Rent (KES)</strong> <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="rent_amount" id="rentAmount"
+                                   required min="0" step="0.01" placeholder="e.g., 15000.00">
+                            <small class="text-muted">This will be included in monthly invoices</small>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-light border mt-4">
+                                <small>
+                                    <strong>Invoice Preview:</strong><br>
+                                    Rent: <span id="rentPreview">KES 0.00</span><br>
+                                    + Utilities (varies)<br>
+                                    <strong>NO TAX</strong>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Add Tenant
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Tenant Modal -->
+<div class="modal fade" id="editTenantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Tenant Rent</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editTenantForm">
+                <div class="modal-body">
+                    <p>Tenant: <strong id="editTenantName"></strong></p>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Monthly Rent (KES)</strong></label>
+                        <input type="number" class="form-control" name="rent_amount" id="editRentAmount"
+                               required min="0" step="0.01">
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <small>Changes will apply to future invoices only.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save"></i> Update Rent
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Property to unit loading
+    const propertySelect = document.getElementById('propertySelect');
+    const unitSelect = document.getElementById('unitSelect');
+
+    if (propertySelect) {
+        propertySelect.addEventListener('change', function() {
+            const propertyId = this.value;
+            unitSelect.innerHTML = '<option value="">Loading...</option>';
+
+            if (propertyId) {
+                fetch(`/api/available-units/${propertyId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.units.length > 0) {
+                            unitSelect.innerHTML = '<option value="">Select unit...</option>';
+                            data.units.forEach(unit => {
+                                const option = document.createElement('option');
+                                option.value = unit.unit_number;
+                                option.textContent = unit.unit_number;
+                                unitSelect.appendChild(option);
+                            });
+                        } else {
+                            unitSelect.innerHTML = '<option value="">No vacant units</option>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        unitSelect.innerHTML = '<option value="">Error loading units</option>';
+                    });
+            } else {
+                unitSelect.innerHTML = '<option value="">Select property first</option>';
+            }
+        });
+    }
+
+    // Rent preview
+    const rentInput = document.getElementById('rentAmount');
+    if (rentInput) {
+        rentInput.addEventListener('input', function() {
+            const amount = parseFloat(this.value) || 0;
+            document.getElementById('rentPreview').textContent = `KES ${amount.toFixed(2)}`;
+        });
+    }
+});
+
+function editTenant(tenantId, tenantName, currentRent) {
+    document.getElementById('editTenantName').textContent = tenantName;
+    document.getElementById('editRentAmount').value = currentRent;
+    document.getElementById('editTenantForm').action = `/admin/tenants/${tenantId}/update-rent`;
+
+    const modal = new bootstrap.Modal(document.getElementById('editTenantModal'));
+    modal.show();
+}
+</script>
+{% endblock %}

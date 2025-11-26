@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Utility360{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .sidebar {
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            height: calc(100vh - 56px);
+            position: fixed;
+            top: 56px;
+            left: 0;
+            width: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar .nav-link {
+            color: #333;
+            padding: 12px 20px;
+            border-left: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: #f8f9fa;
+            border-left-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+            min-height: calc(100vh - 56px);
+        }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5568d3, #6a4190);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <button class="btn btn-link text-white d-lg-none" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-bolt"></i> Utility360
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if session.user_id %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i> {{ session.full_name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            {% if session.role == 'tenant' %}
+                            <li><a class="dropdown-item" href="{{ url_for('tenant_profile') }}">
+                                <i class="fas fa-user"></i> My Profile
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('view_credit_balance') }}">
+                                <i class="fas fa-wallet"></i> Credit Balance
+                            </a></li>
+                            {% elif session.role == 'admin' %}
+                            <li><a class="dropdown-item" href="{{ url_for('admin_profile') }}">
+                                <i class="fas fa-user"></i> My Profile
+                            </a></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="d-flex">
+        {% if session.user_id %}
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="p-3 border-bottom">
+                <h6 class="mb-0">
+                    {% if session.role == 'admin' %}
+                    <i class="fas fa-crown text-warning"></i> Admin Panel
+                    {% else %}
+                    <i class="fas fa-user text-primary"></i> Tenant Portal
+                    {% endif %}
+                </h6>
+            </div>
+
+            <nav class="nav flex-column">
+                {% if session.role == 'admin' %}
+                    <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'properties' %}active{% endif %}" href="{{ url_for('properties') }}">
+                        <i class="fas fa-building"></i> Properties
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'tenants' %}active{% endif %}" href="{{ url_for('tenants') }}">
+                        <i class="fas fa-users"></i> Tenants
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'meters' %}active{% endif %}" href="{{ url_for('meters') }}">
+                        <i class="fas fa-tachometer-alt"></i> Meters
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'readings' %}active{% endif %}" href="{{ url_for('readings') }}">
+                        <i class="fas fa-clipboard-list"></i> Readings
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'rates' %}active{% endif %}" href="{{ url_for('rates') }}">
+                        <i class="fas fa-money-bill-wave"></i> Rates
+                    </a>
+                    <a class="nav-link {% if request.endpoint in ['invoices', 'selective_invoices'] %}active{% endif %}" href="{{ url_for('invoices') }}">
+                        <i class="fas fa-file-invoice"></i> Invoices
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'payments' %}active{% endif %}" href="{{ url_for('payments') }}">
+                        <i class="fas fa-money-check-alt"></i> Payments
+                    </a>
+                    <a class="nav-link {% if request.endpoint in ['notices', 'create_notice'] %}active{% endif %}" href="{{ url_for('notices') }}">
+                        <i class="fas fa-bullhorn"></i> Notices
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'payment_settings' %}active{% endif %}" href="{{ url_for('payment_settings') }}">
+                        <i class="fas fa-cog"></i> Payment Methods
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'configure_payment_deadline' %}active{% endif %}" href="{{ url_for('configure_payment_deadline') }}">
+                        <i class="fas fa-clock"></i> Invoice Deadline
+                    </a>
+                {% else %}
+                    <a class="nav-link {% if request.endpoint == 'tenant_dashboard' %}active{% endif %}" href="{{ url_for('tenant_dashboard') }}">
+                        <i class="fas fa-home"></i> Dashboard
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'tenant_invoices' %}active{% endif %}" href="{{ url_for('tenant_invoices') }}">
+                        <i class="fas fa-file-invoice"></i> My Invoices
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'tenant_notices' %}active{% endif %}" href="{{ url_for('tenant_notices') }}">
+                        <i class="fas fa-bell"></i> Notices
+                        <span class="badge bg-danger rounded-pill ms-auto" id="noticesBadge" style="display: none;">0</span>
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'view_credit_balance' %}active{% endif %}" href="{{ url_for('view_credit_balance') }}">
+                        <i class="fas fa-wallet"></i> Credit Balance
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'tenant_profile' %}active{% endif %}" href="{{ url_for('tenant_profile') }}">
+                        <i class="fas fa-user"></i> My Profile
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+        {% endif %}
+
+        <!-- Main Content -->
+        <div class="main-content {% if not session.user_id %}w-100 m-0{% endif %}">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Main JavaScript for common functionality -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <!-- Consolidated App JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    <script>
+        {% if session.role == 'tenant' %}
+        // Update notices badge for tenants
+        document.addEventListener('DOMContentLoaded', () => {
+            U360.notices.updateNoticesBadge('noticesBadge');
+            setInterval(() => U360.notices.updateNoticesBadge('noticesBadge'), 120000);
+        });
+        {% endif %}
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

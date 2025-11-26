@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Property Manager Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-user-tie"></i> Property Manager Profile</h1>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Profile Information -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-id-card"></i> Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_profile') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Full Name</strong></label>
+                            <input type="text" class="form-control" name="full_name"
+                                   value="{{ admin.full_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Email Address</strong></label>
+                            <input type="email" class="form-control" value="{{ admin.email }}" readonly>
+                            <small class="text-muted">Email cannot be changed</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Phone Number</strong></label>
+                        <input type="tel" class="form-control" name="phone"
+                               value="{{ admin.phone }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Role</strong></label>
+                        <input type="text" class="form-control" value="Property Manager" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Account Created</strong></label>
+                        <input type="text" class="form-control"
+                               value="{{ admin.created_at.strftime('%B %d, %Y') }}" readonly>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-lock"></i> Change Password</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin_change_password') }}">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Current Password</strong></label>
+                        <input type="password" class="form-control" name="current_password" required>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>New Password</strong></label>
+                            <input type="password" class="form-control" name="new_password"
+                                   minlength="6" required>
+                            <small class="text-muted">Minimum 6 characters</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Confirm New Password</strong></label>
+                            <input type="password" class="form-control" name="confirm_password"
+                                   minlength="6" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-key"></i> Change Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Sidebar -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Your Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <i class="fas fa-building text-primary"></i>
+                            <strong class="ms-2">Properties</strong>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ stats.properties }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <i class="fas fa-users text-success"></i>
+                            <strong class="ms-2">Active Tenants</strong>
+                        </div>
+                        <span class="badge bg-success rounded-pill">{{ stats.tenants }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <i class="fas fa-money-bill-wave text-info"></i>
+                            <strong class="ms-2">Total Revenue</strong>
+                        </div>
+                        <span class="text-success"><strong>KES {{ "%.2f"|format(stats.total_revenue) }}</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Account Info</h5>
+            </div>
+            <div class="card-body">
+                <p><small class="text-muted">
+                    <strong>Account Type:</strong> Property Manager<br>
+                    <strong>Status:</strong> <span class="badge bg-success">Active</span><br>
+                    <strong>Member Since:</strong> {{ admin.created_at.strftime('%B %Y') }}
+                </small></p>
+
+                <hr>
+
+                <h6 class="mb-2">Quick Links</h6>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('properties') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-building"></i> Manage Properties
+                    </a>
+                    <a href="{{ url_for('tenants') }}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-users"></i> Manage Tenants
+                    </a>
+                    <a href="{{ url_for('payment_settings') }}" class="btn btn-sm btn-outline-info">
+                        <i class="fas fa-cog"></i> Payment Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.list-group-item {
+    border: none;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Meters{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-tachometer-alt"></i> My Meters</h1>
+    <a href="{{ url_for('tenant_dashboard') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back
+    </a>
+</div>
+
+{% if meters %}
+<div class="row g-4">
+    {% for meter in meters %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm border-start border-4 border-{% if meter.meter_type == 'water' %}info{% elif meter.meter_type == 'electricity' %}warning{% else %}danger{% endif %}">
+            <div class="card-body">
+                <h5 class="mb-3">
+                    {% if meter.meter_type == 'water' %}<i class="fas fa-tint text-info"></i> Water
+                    {% elif meter.meter_type == 'electricity' %}<i class="fas fa-bolt text-warning"></i> Electricity
+                    {% else %}<i class="fas fa-fire text-danger"></i> Gas{% endif %}
+                </h5>
+                <p class="mb-2"><strong>Meter:</strong> {{ meter.meter_number }}</p>
+                <p class="mb-2"><strong>Last Reading:</strong> {{ meter.last_reading|default(0) }} units</p>
+
+                {% if meter.recent_readings %}
+                <h6 class="mt-3 mb-2">Recent Readings:</h6>
+                {% for reading in meter.recent_readings[:3] %}
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>{{ reading.reading_date.strftime('%b %d') }}</span>
+                    <span><strong>{{ reading.current_reading }}</strong> (+{{ reading.consumption }})</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-tachometer-alt fa-4x text-muted mb-3"></i>
+        <h4>No Meters Assigned</h4>
+        <p class="text-muted">Contact your property manager</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

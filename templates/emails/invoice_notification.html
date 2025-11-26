@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+        .content {
+            padding: 30px;
+        }
+        .invoice-box {
+            background-color: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .invoice-details {
+            margin: 10px 0;
+        }
+        .invoice-details strong {
+            color: #667eea;
+        }
+        .button {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .footer {
+            background-color: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ Utility360</h1>
+            <p>New Invoice Generated</p>
+        </div>
+
+        <div class="content">
+            <h2>Hello {{ tenant_name }},</h2>
+
+            <p>A new utility invoice has been generated for your account.</p>
+
+            <div class="invoice-box">
+                <div class="invoice-details">
+                    <strong>Invoice Number:</strong> {{ invoice_number }}
+                </div>
+                <div class="invoice-details">
+                    <strong>Amount Due:</strong> KES {{ amount }}
+                </div>
+                <div class="invoice-details">
+                    <strong>Due Date:</strong> {{ due_date }}
+                </div>
+            </div>
+
+            <p>Please log in to your account to view the full invoice details and make a payment.</p>
+
+            <center>
+                <a href="{{ url_for('login', _external=True) }}" class="button">View Invoice</a>
+            </center>
+
+            <p style="margin-top: 30px; font-size: 14px; color: #666;">
+                <strong>Payment Options:</strong><br>
+                • Log in to your dashboard<br>
+                • Navigate to "My Invoices"<br>
+                • Select the invoice and choose your payment method
+            </p>
+        </div>
+
+        <div class="footer">
+            <p>This is an automated message from Utility360. Please do not reply to this email.</p>
+            <p>© {{ now.strftime('%Y') }} Utility360. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

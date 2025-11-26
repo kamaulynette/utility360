@@ -1,0 +1,552 @@
+# Utility360 System Fixes & Setup Guide
+
+## 1. Directory Structure
+
+Create the following directory structure:
+
+```
+Utility360/
+├── app.py
+├── database.py
+├── requirements.txt
+├── templates/
+│   ├── base.html
+│   ├── login.html
+│   ├── register.html
+│   ├── admin/
+│   │   ├── dashboard.html
+│   │   ├── properties.html
+│   │   ├── tenants.html
+│   │   ├── meters.html
+│   │   ├── readings.html
+│   │   ├── rates.html
+│   │   ├── invoices.html
+│   │   └── payments.html
+│   └── tenant/
+│       ├── dashboard.html
+│       ├── invoices.html
+│       ├── invoice_detail.html
+│       └── profile.html
+└── static/
+    ├── css/
+    │   └── style.css
+    └── js/
+        └── main.js
+```
+
+## 2. Critical Fixes in database.py
+
+**Issue**: Index creation loop is incorrect
+
+**Fix**: Replace the index creation section:
+
+```python
+# Create indexes
+for index_field, index_options in config['indexes']:
+    try:
+        db[collection_name].create_index([(index_field, 1)], **index_options)
+        print(f"Created index on {collection_name}.{index_field}")
+    except Exception as e:
+        print(f"Index on {collection_name}.{index_field} may already exist: {e}")
+```
+
+**Should be**:
+
+```python
+# Create indexes
+for index_config in config['indexes']:
+    index_field, index_options = index_config
+    try:
+        db[collection_name].create_index([(index_field, 1)], **index_options)
+        print(f"Created index on {collection_name}.{index_field}")
+    except Exception as e:
+        print(f"Index on {collection_name}.{index_field} may already exist: {e}")
+```
+
+## 3. Fixes in app.py
+
+### Fix 1: Add missing import
+```python
+# Add at the top with other imports
+from bson.errors import InvalidId
+```
+
+### Fix 2: Add error handling to routes
+
+Add this decorator after the existing decorators:
+
+```python
+def handle_errors(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        try:
+            return f(*args, **kwargs)
+        except InvalidId:
+            flash('Invalid ID provided', 'danger')
+            return redirect(url_for('index'))
+        except Exception as e:
+            flash(f'An error occurred: {str(e)}', 'danger')
+            return redirect(url_for('index'))
+    return decorated_function
+```
+
+### Fix 3: Update the reset_meter route
+
+**Current code has issues**. Replace with:
+
+```python
+@app.route('/admin/meters/reset/<meter_id>', methods=['POST'])
+@admin_required
+def reset_meter(meter_id):
+    try:
+        admin_id = ObjectId(session.get('user_id'))
+        meter = db.meters.find_one({'_id': ObjectId(meter_id), 'owner_admin_id': admin_id})
+
+        if not meter:
+            flash('Meter not found', 'danger')
+            return redirect(url_for('meters'))
+
+        if meter.get('is_assigned'):
+            flash('Cannot reset an assigned meter', 'warning')
+            return redirect(url_for('meters'))
+
+        db.meters.update_one(
+            {'_id': ObjectId(meter_id)},
+            {'$set': {'last_reading': 0}}
+        )
+
+        flash('Meter reset successfully!', 'success')
+    except Exception as e:
+        flash(f'Error resetting meter: {str(e)}', 'danger')
+
+    return redirect(url_for('meters'))
+```
+
+### Fix 4: Add validation to add_reading route
+
+Replace the add_reading function with:
+
+```python
+@app.route('/admin/readings/add', methods=['POST'])
+@admin_required
+def add_reading():
+    try:
+        admin_id = ObjectId(session.get('user_id'))
+        meter_id = ObjectId(request.form.get('meter_id'))
+        current_reading = float(request.form.get('current_reading'))
+
+        if current_reading < 0:
+            flash('Reading cannot be negative', 'danger')
+            return redirect(url_for('readings'))
+
+        meter = db.meters.find_one({'_id': meter_id, 'owner_admin_id': admin_id})
+
+        if not meter:
+            flash('Meter not found', 'danger')
+            return redirect(url_for('readings'))
+
+        if not meter.get('is_assigned'):
+            flash('Cannot add reading to unassigned meter', 'warning')
+            return redirect(url_for('readings'))
+
+        previous_reading = meter.get('last_reading', 0)
+        consumption = current_reading - previous_reading
+
+        if consumption < 0:
+            flash('Current reading cannot be less than previous reading', 'danger')
+            return redirect(url_for('readings'))
+
+        reading_data = {
+            'owner_admin_id': admin_id,
+            'meter_id': meter_id,
+            'meter_number': meter['meter_number'],
+            'meter_type': meter['meter_type'],
+            'tenant_id': meter.get('tenant_id'),
+            'property_id': meter['property_id'],
+            'previous_reading': previous_reading,
+            'current_reading': current_reading,
+            'consumption': consumption,
+            'reading_date': datetime.utcnow(),
+            'created_at': datetime.utcnow()
+        }
+
+        db.readings.insert_one(reading_data)
+
+        # Update meter's last reading
+        db.meters.update_one(
+            {'_id': meter_id},
+            {'$set': {'last_reading': current_reading}}
+        )
+
+        flash('Reading recorded successfully!', 'success')
+    except ValueError:
+        flash('Invalid reading value', 'danger')
+    except Exception as e:
+        flash(f'Error recording reading: {str(e)}', 'danger')
+
+    return redirect(url_for('readings'))
+```
+
+### Fix 5: Fix the generate_invoices route
+
+Add validation to prevent duplicate invoices:
+
+```python
+@app.route('/admin/invoices/generate', methods=['POST'])
+@admin_required
+def generate_invoices():
+    try:
+        admin_id = ObjectId(session.get('user_id'))
+        tenants = list(db.users.find({'owner_admin_id': admin_id, 'role': 'tenant'}))
+        generated = 0
+        skipped = 0
+
+        current_month = datetime.utcnow().strftime('%Y%m')
+
+        for tenant in tenants:
+            # Check if invoice already exists for this month
+            existing_invoice = db.invoices.find_one({
+                'owner_admin_id': admin_id,
+                'tenant_id': tenant['_id'],
+                'invoice_number': {'$regex': f'^INV-{current_month}'}
+            })
+
+            if existing_invoice:
+                skipped += 1
+                continue
+
+            meters = list(db.meters.find({'tenant_id': tenant['_id']}))
+
+            if not meters:
+                continue
+
+            line_items = []
+            subtotal = 0
+
+            for meter in meters:
+                readings = list(db.readings.find({'meter_id': meter['_id']}).sort('reading_date', -1).limit(1))
+
+                if readings:
+                    reading = readings[0]
+                    consumption = reading['consumption']
+
+                    if consumption <= 0:
+                        continue
+
+                    # Get rate from database
+                    rate_doc = db.rates.find_one({'owner_admin_id': admin_id, 'utility_type': meter['meter_type']})
+                    rate = rate_doc['rate_per_unit'] if rate_doc else 50.0
+
+                    amount = consumption * rate
+
+                    line_items.append({
+                        'description': f"{meter['meter_type'].title()} - {meter['meter_number']}",
+                        'consumption': consumption,
+                        'rate': rate,
+                        'amount': amount
+                    })
+                    subtotal += amount
+
+            if line_items:
+                invoice_number = f"INV-{current_month}-{generated + 1:05d}"
+
+                invoice_data = {
+                    'owner_admin_id': admin_id,
+                    'tenant_id': tenant['_id'],
+                    'property_id': tenant.get('property_id'),
+                    'invoice_number': invoice_number,
+                    'invoice_date': datetime.utcnow(),
+                    'due_date': datetime.utcnow() + timedelta(days=30),
+                    'line_items': line_items,
+                    'subtotal': subtotal,
+                    'tax_amount': subtotal * 0.16,
+                    'total_amount': subtotal * 1.16,
+                    'balance': subtotal * 1.16,
+                    'status': 'pending',
+                    'created_at': datetime.utcnow()
+                }
+
+                db.invoices.insert_one(invoice_data)
+                generated += 1
+
+        message = f'{generated} invoice(s) generated successfully!'
+        if skipped > 0:
+            message += f' {skipped} tenant(s) already have invoices for this month.'
+
+        flash(message, 'success')
+    except Exception as e:
+        flash(f'Error generating invoices: {str(e)}', 'danger')
+
+    return redirect(url_for('invoices'))
+```
+
+### Fix 6: Add tenant email validation
+
+Update the add_tenant route:
+
+```python
+@app.route('/admin/tenants/add', methods=['POST'])
+@admin_required
+def add_tenant():
+    try:
+        admin_id = ObjectId(session.get('user_id'))
+        email = request.form.get('email', '').strip().lower()
+
+        # Check if email already exists
+        existing_user = db.users.find_one({'email': email})
+        if existing_user:
+            flash('Email already registered', 'danger')
+            return redirect(url_for('tenants'))
+
+        property_id = ObjectId(request.form.get('property_id'))
+        unit_number = request.form.get('unit_number')
+
+        # Check if unit is already occupied
+        existing_tenant = db.users.find_one({
+            'property_id': property_id,
+            'unit_number': unit_number,
+            'role': 'tenant'
+        })
+
+        if existing_tenant:
+            flash('This unit is already occupied', 'warning')
+            return redirect(url_for('tenants'))
+
+        tenant_data = {
+            'email': email,
+            'password': generate_password_hash(request.form.get('password')),
+            'role': 'tenant',
+            'full_name': request.form.get('full_name'),
+            'phone': request.form.get('phone'),
+            'property_id': property_id,
+            'unit_number': unit_number,
+            'owner_admin_id': admin_id,
+            'is_active': True,
+            'created_at': datetime.utcnow()
+        }
+
+        result = db.users.insert_one(tenant_data)
+        tenant_id = result.inserted_id
+
+        # Assign meters to tenant
+        updated = db.meters.update_many(
+            {
+                'property_id': property_id,
+                'unit_number': unit_number,
+                'is_assigned': False
+            },
+            {
+                '$set': {
+                    'tenant_id': tenant_id,
+                    'is_assigned': True
+                }
+            }
+        )
+
+        flash(f'Tenant added successfully! {updated.modified_count} meters assigned.', 'success')
+    except Exception as e:
+        flash(f'Error adding tenant: {str(e)}', 'danger')
+
+    return redirect(url_for('tenants'))
+```
+
+## 4. Environment Variables Setup
+
+Create a `.env` file:
+
+```
+SECRET_KEY=your-secret-key-change-this-in-production
+MONGO_URI=mongodb://localhost:27017/
+```
+
+Update requirements.txt:
+
+```
+Flask==3.0.0
+pymongo==4.6.1
+Werkzeug==3.0.1
+python-dotenv==1.0.0
+```
+
+Update app.py imports:
+
+```python
+from dotenv import load_dotenv
+load_dotenv()
+```
+
+## 5. Missing Route - View Invoice Details (Admin)
+
+Add this route for admins to view invoice details:
+
+```python
+@app.route('/admin/invoice/<invoice_id>')
+@admin_required
+def admin_view_invoice(invoice_id):
+    try:
+        admin_id = ObjectId(session.get('user_id'))
+        invoice = db.invoices.find_one({'_id': ObjectId(invoice_id), 'owner_admin_id': admin_id})
+
+        if not invoice:
+            flash('Invoice not found', 'danger')
+            return redirect(url_for('invoices'))
+
+        # Get tenant info
+        tenant = db.users.find_one({'_id': invoice['tenant_id']})
+        invoice['tenant_name'] = tenant['full_name'] if tenant else 'Unknown'
+
+        # Get payments for this invoice
+        payments = list(db.payments.find({'invoice_id': ObjectId(invoice_id)}).sort('created_at', -1))
+
+        return render_template('admin/invoice_detail.html', invoice=invoice, payments=payments)
+    except Exception as e:
+        flash(f'Error loading invoice: {str(e)}', 'danger')
+        return redirect(url_for('invoices'))
+```
+
+## 6. Security Improvements
+
+### Add CSRF Protection
+
+Update requirements.txt:
+```
+Flask-WTF==1.2.1
+```
+
+Update app.py:
+```python
+from flask_wtf.csrf import CSRFProtect
+
+csrf = CSRFProtect(app)
+```
+
+### Add Rate Limiting
+
+```python
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+limiter = Limiter(
+    app=app,
+    key_func=get_remote_address,
+    default_limits=["200 per day", "50 per hour"]
+)
+
+# Apply to login route
+@app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("5 per minute")
+def login():
+    # ... existing code
+```
+
+## 7. Database Initialization Script
+
+Create `init_db.py`:
+
+```python
+from database import initialize_database, seed_sample_data
+
+if __name__ == '__main__':
+    print("=" * 50)
+    print("Utility360 Database Setup")
+    print("=" * 50)
+
+    initialize_database()
+
+    choice = input("\nDo you want to seed sample data? (yes/no): ")
+    if choice.lower() in ['yes', 'y']:
+        seed_sample_data()
+
+    print("\n" + "=" * 50)
+    print("Setup Complete!")
+    print("=" * 50)
+    print("\nYou can now run the application:")
+    print("python app.py")
+```
+
+## 8. Run Instructions
+
+1. **Install Dependencies**:
+```bash
+pip install -r requirements.txt
+```
+
+2. **Set Environment Variables**:
+Create `.env` file with your configuration
+
+3. **Initialize Database**:
+```bash
+python init_db.py
+```
+
+4. **Run Application**:
+```bash
+python app.py
+```
+
+5. **Default Admin Credentials** (if sample data seeded):
+- Email: admin@utility360.com
+- Password: admin123
+
+## 9. Testing Checklist
+
+- [ ] Admin can register
+- [ ] Admin can login
+- [ ] Admin can add properties
+- [ ] Admin can add tenants
+- [ ] Admin can view all meters
+- [ ] Admin can record meter readings
+- [ ] Admin can set utility rates
+- [ ] Admin can generate invoices
+- [ ] Tenant can login
+- [ ] Tenant can view dashboard
+- [ ] Tenant can view invoices
+- [ ] Tenant can submit payments
+- [ ] Admin can verify payments
+- [ ] Invoice balance updates after payment verification
+- [ ] Admin can remove tenants (meters become vacant)
+- [ ] Admin can reset vacant meters
+
+## 10. Known Limitations
+
+1. No email notifications (can be added with Flask-Mail)
+2. No file upload for payment receipts
+3. No export to PDF functionality
+4. No advanced reporting/analytics
+5. No M-Pesa integration (payment simulation only)
+6. No multi-currency support
+7. No automated invoice generation (manual trigger)
+8. No password reset functionality
+
+## 11. Future Enhancements Needed
+
+1. Email notifications for invoices and payments
+2. PDF invoice generation
+3. M-Pesa payment integration
+4. Dashboard analytics and charts
+5. Audit log viewing interface
+6. Bulk operations (import/export)
+7. Advanced search and filtering
+8. Mobile responsive improvements
+9. Multi-language support
+10. Automated backup system
+
+## 12. Error Messages to Add
+
+Update flash messages for better UX:
+
+```python
+# In app.py, standardize all flash messages
+MESSAGES = {
+    'login_success': 'Welcome back!',
+    'login_failed': 'Invalid email or password',
+    'unauthorized': 'You do not have permission to access this page',
+    'not_found': 'The requested resource was not found',
+    'success': 'Operation completed successfully',
+    'error': 'An error occurred. Please try again',
+}
+```
+
+## System is now ready for testing!
+
+After applying these fixes, review the system against your DOCX document to identify any missing features.

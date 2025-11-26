@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Create Notice{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-plus-circle"></i> Create New Notice</h1>
+    <a href="{{ url_for('notices') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Notices
+    </a>
+</div>
+
+<form method="POST" action="{{ url_for('create_notice') }}" id="noticeForm">
+    <div class="row g-4">
+        <!-- Main Form -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-edit"></i> Notice Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label"><strong>Notice Title</strong> <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-lg" id="title" name="title"
+                               placeholder="e.g., Water Supply Interruption Notice" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="message" class="form-label"><strong>Message</strong> <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="message" name="message" rows="8"
+                                  placeholder="Enter your message to tenants..." required></textarea>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> Characters: <span id="charCount">0</span>
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="priority" class="form-label"><strong>Priority Level</strong></label>
+                        <select class="form-select" id="priority" name="priority" required>
+                            <option value="urgent">🚨 Urgent - Critical announcements</option>
+                            <option value="high">⚠️ High - Important notices</option>
+                            <option value="normal" selected>ℹ️ Normal - General information</option>
+                            <option value="low">📌 Low - Optional reading</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="send_email" name="send_email" value="true" checked>
+                            <label class="form-check-label" for="send_email">
+                                <strong>Send Email Notifications</strong><br>
+                                <small class="text-muted">Tenants will receive this notice via email in addition to in-app notification</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recipients Sidebar -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Recipients</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Send To</strong></label>
+                        <select class="form-select" id="recipient_type" name="recipient_type" required>
+                            <option value="all" selected>All Tenants</option>
+                            <option value="selected">Selected Tenants</option>
+                            <option value="property">Specific Property</option>
+                        </select>
+                    </div>
+
+                    <!-- Property Selection -->
+                    <div id="property_selection" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Select Property</strong></label>
+                            <select class="form-select" id="property_id" name="property_id">
+                                <option value="">Choose property...</option>
+                                {% for property in properties %}
+                                <option value="{{ property._id }}">{{ property.property_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Tenant Selection -->
+                    <div id="tenant_selection" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Select Tenants</strong></label>
+                            <div class="mb-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="selectAllBtn">Select All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAllBtn">Deselect All</button>
+                            </div>
+                            <div class="tenant-list">
+                                {% for tenant in tenants %}
+                                <div class="form-check">
+                                    <input class="form-check-input tenant-checkbox" type="checkbox" name="tenant_ids"
+                                           value="{{ tenant._id }}" id="tenant_{{ tenant._id }}">
+                                    <label class="form-check-label" for="tenant_{{ tenant._id }}">
+                                        <small>
+                                            <strong>{{ tenant.full_name }}</strong><br>
+                                            <span class="text-muted">{{ tenant.property_name }} - {{ tenant.unit_number }}</span>
+                                        </small>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <small class="text-muted mt-2 d-block">Selected: <span id="selectedCount">0</span> tenant(s)</small>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Recipients:</strong> <span id="recipientCount">{{ tenants|length }}</span> tenant(s)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Templates -->
+            <div class="card shadow-sm mt-3">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0"><i class="fas fa-file-alt"></i> Quick Templates</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="useTemplate('maintenance')">Maintenance Notice</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="useTemplate('utility')">Utility Interruption</button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="useTemplate('payment')">Payment Reminder</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="useTemplate('event')">Event Announcement</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg" id="sendNoticeBtn">
+                    <i class="fas fa-paper-plane"></i> Send Notice
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.tenant-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Notice templates
+const noticeTemplates = {
+    maintenance: {
+        title: 'Scheduled Maintenance Notice',
+        message: 'Dear Tenants,\n\nThis is to inform you that we will be conducting scheduled maintenance on [DATE] from [TIME] to [TIME].\n\nAffected areas: [AREAS]\n\nWe apologize for any inconvenience this may cause.\n\nThank you for your understanding.\n\nManagement',
+        priority: 'high'
+    },
+    utility: {
+        title: 'Water/Power Supply Interruption',
+        message: 'Dear Tenants,\n\nPlease be advised that there will be a [WATER/POWER] supply interruption on [DATE] from [TIME] to [TIME].\n\nReason: [REASON]\n\nWe apologize for the inconvenience and appreciate your patience.\n\nManagement',
+        priority: 'urgent'
+    },
+    payment: {
+        title: 'Payment Reminder',
+        message: 'Dear Tenants,\n\nThis is a friendly reminder that utility payments are due by [DATE].\n\nPlease log in to your tenant portal to view and pay your invoices.\n\nThank you for your prompt payment.\n\nManagement',
+        priority: 'normal'
+    },
+    event: {
+        title: 'Community Event Announcement',
+        message: 'Dear Tenants,\n\nWe are excited to announce [EVENT NAME] on [DATE] at [TIME].\n\nLocation: [LOCATION]\n\nWe look forward to seeing you there!\n\nManagement',
+        priority: 'low'
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Character counter
+    const messageField = document.getElementById('message');
+    const charCount = document.getElementById('charCount');
+
+    messageField.addEventListener('input', function() {
+        charCount.textContent = this.value.length;
+    });
+
+    // Recipient type change handler
+    const recipientType = document.getElementById('recipient_type');
+    const propertySelection = document.getElementById('property_selection');
+    const tenantSelection = document.getElementById('tenant_selection');
+    const propertySelect = document.getElementById('property_id');
+
+    recipientType.addEventListener('change', function() {
+        // Hide all first
+        propertySelection.style.display = 'none';
+        tenantSelection.style.display = 'none';
+        propertySelect.required = false;
+
+        // Show relevant section
+        if (this.value === 'property') {
+            propertySelection.style.display = 'block';
+            propertySelect.required = true;
+        } else if (this.value === 'selected') {
+            tenantSelection.style.display = 'block';
+        }
+
+        updateRecipientCount();
+    });
+
+    // Checkbox group management
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const deselectAllBtn = document.getElementById('deselectAllBtn');
+    const checkboxes = document.querySelectorAll('.tenant-checkbox');
+
+    selectAllBtn?.addEventListener('click', () => {
+        checkboxes.forEach(cb => cb.checked = true);
+        updateSelectedCount();
+    });
+
+    deselectAllBtn?.addEventListener('click', () => {
+        checkboxes.forEach(cb => cb.checked = false);
+        updateSelectedCount();
+    });
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateSelectedCount);
+    });
+
+    // Update recipient count
+    function updateRecipientCount() {
+        const type = recipientType.value;
+        const totalTenants = {{ tenants|length }};
+        const countSpan = document.getElementById('recipientCount');
+
+        if (type === 'all') {
+            countSpan.textContent = totalTenants;
+        } else if (type === 'selected') {
+            const checked = document.querySelectorAll('.tenant-checkbox:checked').length;
+            countSpan.textContent = checked;
+        } else {
+            countSpan.textContent = '?';
+        }
+    }
+
+    function updateSelectedCount() {
+        const count = document.querySelectorAll('.tenant-checkbox:checked').length;
+        document.getElementById('selectedCount').textContent = count;
+        document.getElementById('recipientCount').textContent = count;
+    }
+
+    // Form validation
+    const form = document.getElementById('noticeForm');
+    const submitBtn = document.getElementById('sendNoticeBtn');
+
+    form.addEventListener('submit', function(e) {
+        const type = recipientType.value;
+
+        if (type === 'selected') {
+            const selected = document.querySelectorAll('.tenant-checkbox:checked').length;
+            if (selected === 0) {
+                e.preventDefault();
+                alert('Please select at least one tenant');
+                return false;
+            }
+        } else if (type === 'property') {
+            const property = propertySelect.value;
+            if (!property) {
+                e.preventDefault();
+                alert('Please select a property');
+                return false;
+            }
+        }
+
+        // Disable button and show loading
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending Notice...';
+    });
+});
+
+// Template function
+function useTemplate(type) {
+    const template = noticeTemplates[type];
+    if (template) {
+        document.getElementById('title').value = template.title;
+        document.getElementById('message').value = template.message;
+        document.getElementById('priority').value = template.priority;
+        document.getElementById('charCount').textContent = template.message.length;
+    }
+}
+</script>
+{% endblock %}

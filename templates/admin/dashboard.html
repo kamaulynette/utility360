@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Admin Dashboard</h1>
+    <div>
+        <span class="badge bg-success">Active</span>
+        <span class="text-muted ms-2">{{ session.full_name }}</span>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card border-start border-primary border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Properties</h6>
+                        <h2 class="mb-0">{{ stats.properties }}</h2>
+                    </div>
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-building fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card border-start border-success border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Active Tenants</h6>
+                        <h2 class="mb-0">{{ stats.tenants }}</h2>
+                    </div>
+                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card border-start border-warning border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Active Meters</h6>
+                        <h2 class="mb-0">{{ stats.meters }}</h2>
+                    </div>
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-tachometer-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card border-start border-danger border-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Pending Invoices</h6>
+                        <h2 class="mb-0">{{ stats.pending_invoices }}</h2>
+                    </div>
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                        <i class="fas fa-file-invoice fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue and Payment Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted mb-2">Total Revenue</h6>
+                <h3 class="text-success mb-0">KES {{ "%.2f"|format(stats.total_revenue) }}</h3>
+                <small class="text-muted">All time</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted mb-2">This Month</h6>
+                <h3 class="text-primary mb-0">KES {{ "%.2f"|format(stats.monthly_revenue) }}</h3>
+                <small class="text-muted">Current month revenue</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted mb-2">Outstanding Balance</h6>
+                <h3 class="text-danger mb-0">KES {{ "%.2f"|format(stats.outstanding_balance) }}</h3>
+                <small class="text-muted">Unpaid invoices</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="text-muted mb-2">Pending Payments</h6>
+                <h3 class="text-warning mb-0">{{ stats.pending_payments }}</h3>
+                <small class="text-muted">Awaiting verification</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-4 mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('properties') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-building fa-2x d-block mb-2"></i>
+                            Manage Properties
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('tenants') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="fas fa-users fa-2x d-block mb-2"></i>
+                            Manage Tenants
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('readings') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="fas fa-clipboard-list fa-2x d-block mb-2"></i>
+                            Record Reading
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('payments') }}" class="btn btn-outline-info w-100 py-3 position-relative">
+                            <i class="fas fa-money-check-alt fa-2x d-block mb-2"></i>
+                            Verify Payments
+                            {% if stats.pending_payments > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ stats.pending_payments }}
+                            </span>
+                            {% endif %}
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <form method="POST" action="{{ url_for('generate_invoices') }}" class="w-100">
+                            <button type="submit" class="btn btn-outline-danger w-100 py-3"
+                                    onclick="return confirm('Generate invoices for all tenants with consumption data?')">
+                                <i class="fas fa-file-invoice fa-2x d-block mb-2"></i>
+                                Generate Invoices
+                            </button>
+                        </form>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('meters') }}" class="btn btn-outline-secondary w-100 py-3">
+                            <i class="fas fa-tachometer-alt fa-2x d-block mb-2"></i>
+                            Manage Meters
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('rates') }}" class="btn btn-outline-dark w-100 py-3">
+                            <i class="fas fa-money-bill-wave fa-2x d-block mb-2"></i>
+                            Update Rates
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('payment_settings') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-cog fa-2x d-block mb-2"></i>
+                            Payment Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-clock"></i> Recent Meter Readings</h5>
+                <a href="{{ url_for('readings') }}" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if readings %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Meter Number</th>
+                                <th>Type</th>
+                                <th>Previous</th>
+                                <th>Current</th>
+                                <th>Consumption</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reading in readings %}
+                            <tr>
+                                <td>{{ reading.reading_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td><strong>{{ reading.meter_number }}</strong></td>
+                                <td>
+                                    <span class="badge bg-{% if reading.meter_type == 'water' %}info{% elif reading.meter_type == 'electricity' %}warning{% else %}danger{% endif %}">
+                                        {{ reading.meter_type|title }}
+                                    </span>
+                                </td>
+                                <td>{{ "%.2f"|format(reading.previous_reading) }}</td>
+                                <td>{{ "%.2f"|format(reading.current_reading) }}</td>
+                                <td><strong>{{ "%.2f"|format(reading.consumption) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-tachometer-alt fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No readings recorded yet</p>
+                    <a href="{{ url_for('readings') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Record First Reading
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie"></i> System Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Occupancy Rate</span>
+                        <strong>{{ "%.1f"|format(stats.occupancy_rate) }}%</strong>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success" role="progressbar"
+                             style="width: {{ stats.occupancy_rate }}%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Collection Rate</span>
+                        <strong>{{ "%.1f"|format(stats.collection_rate) }}%</strong>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-primary" role="progressbar"
+                             style="width: {{ stats.collection_rate }}%"></div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span><i class="fas fa-door-open text-muted"></i> Total Units</span>
+                        <span class="badge bg-primary rounded-pill">{{ stats.total_units }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span><i class="fas fa-home text-muted"></i> Occupied Units</span>
+                        <span class="badge bg-success rounded-pill">{{ stats.occupied_units }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span><i class="fas fa-door-closed text-muted"></i> Vacant Units</span>
+                        <span class="badge bg-secondary rounded-pill">{{ stats.vacant_units }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-bell"></i> Alerts</h5>
+            </div>
+            <div class="card-body">
+                {% if stats.pending_invoices > 0 %}
+                <div class="alert alert-warning mb-2">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>{{ stats.pending_invoices }}</strong> pending invoice(s)
+                </div>
+                {% endif %}
+
+                {% if stats.pending_payments > 0 %}
+                <div class="alert alert-info mb-2">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>{{ stats.pending_payments }}</strong> payment(s) to verify
+                    <a href="{{ url_for('payments') }}" class="alert-link">Review now</a>
+                </div>
+                {% endif %}
+
+                {% if stats.vacant_units > 0 %}
+                <div class="alert alert-secondary mb-0">
+                    <i class="fas fa-home"></i>
+                    <strong>{{ stats.vacant_units }}</strong> vacant unit(s)
+                </div>
+                {% endif %}
+
+                {% if stats.pending_invoices == 0 and stats.pending_payments == 0 %}
+                <div class="alert alert-success mb-0">
+                    <i class="fas fa-check-circle"></i>
+                    All clear! No pending actions.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+}
+
+.progress {
+    border-radius: 10px;
+}
+
+.list-group-item {
+    border: none;
+    padding: 0.75rem 0;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-success:hover,
+.btn-outline-warning:hover,
+.btn-outline-info:hover,
+.btn-outline-danger:hover,
+.btn-outline-secondary:hover,
+.btn-outline-dark:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,418 @@
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="paymentModalLabel">
+                    <i class="fas fa-credit-card"></i> Make Payment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form id="paymentForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <!-- Info Alert -->
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle"></i>
+                        All payments require admin verification before being applied to your invoice.
+                    </div>
+
+                    <!-- Hidden Invoice ID -->
+                    <input type="hidden" id="invoiceId" name="invoice_id">
+
+                    <!-- Invoice Number Display -->
+                    <div class="mb-3" id="invoiceNumberDisplay" style="display: none;">
+                        <label class="form-label"><strong>Invoice Number</strong></label>
+                        <input type="text" class="form-control" id="invoiceNumber" readonly>
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">
+                            <strong>Amount to Pay (KES)</strong>
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="number"
+                               class="form-control form-control-lg"
+                               id="amount"
+                               name="amount"
+                               step="0.01"
+                               min="0.01"
+                               required>
+                        <div class="d-flex justify-content-between mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                Balance: KES <span id="balanceAmount">0.00</span>
+                            </small>
+                            <small class="text-success">
+                                <i class="fas fa-plus-circle"></i>
+                                You can overpay to build credit
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="mb-3">
+                        <label for="payment_method" class="form-label">
+                            <strong>Payment Method</strong>
+                            <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select form-select-lg"
+                                id="payment_method"
+                                name="payment_method"
+                                required>
+                            <option value="">-- Select payment method --</option>
+                        </select>
+                        <small class="text-muted d-block mt-2" id="methodPrompt"></small>
+                    </div>
+
+                    <!-- M-Pesa Fields (STK Push + optional screenshot fallback) -->
+                    <div id="mpesa_fields" class="payment-fields" style="display:none">
+                        <div class="card border-success mb-3">
+                            <div class="card-header bg-success bg-opacity-10">
+                                <h6 class="mb-0 text-success">
+                                    <i class="fas fa-mobile-alt"></i> M-Pesa Payment
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    Choose the <strong>"Pay with M-Pesa (STK Push)"</strong> button to receive an M-Pesa prompt on your phone. If STK Push is unavailable, you may use the manual upload fallback below.
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="mpesa_phone" class="form-label">
+                                        <strong>Your M-Pesa Phone Number</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="tel"
+                                           class="form-control"
+                                           id="mpesa_phone"
+                                           name="phone_number"
+                                           placeholder="254712345678"
+                                           pattern="254[0-9]{9}">
+                                    <small class="text-muted">Format: 254XXXXXXXXX (the number on your phone)</small>
+                                </div>
+
+                                <div class="mb-3 d-flex align-items-start gap-2">
+                                    <button id="mpesa_stk_btn" type="button" class="btn btn-success">
+                                        <i class="fas fa-bolt me-2"></i> Pay with M-Pesa (STK Push)
+                                    </button>
+                                    <div id="mpesa_status" class="mt-1 text-muted small">&nbsp;</div>
+                                </div>
+
+                                <hr>
+
+                                <div>
+                                    <label for="mpesa_file" class="form-label">
+                                        <strong>M-Pesa Confirmation Screenshot (optional)</strong>
+                                    </label>
+                                    <input type="file"
+                                           class="form-control"
+                                           id="mpesa_file"
+                                           name="receipt_file"
+                                           accept=".jpg,.jpeg,.png,.pdf">
+                                    <small class="text-muted">Optional: upload confirmation if you paid manually</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bank Transfer Fields -->
+                    <div id="bank_transfer_fields" class="payment-fields" style="display:none">
+                        <div class="card border-primary mb-3">
+                            <div class="card-header bg-primary bg-opacity-10">
+                                <h6 class="mb-0 text-primary">
+                                    <i class="fas fa-university"></i> Bank Transfer
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label for="bank_name" class="form-label">
+                                        <strong>Bank Name</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="bank_name"
+                                           name="bank_name"
+                                           placeholder="e.g., Equity Bank">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bank_ref" class="form-label">
+                                        <strong>Reference/Transaction Number</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="bank_ref"
+                                           name="bank_reference"
+                                           placeholder="e.g., FT23456789">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="bank_date" class="form-label">
+                                        <strong>Transfer Date</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date"
+                                           class="form-control"
+                                           id="bank_date"
+                                           name="bank_transfer_date">
+                                </div>
+                                <div>
+                                    <label for="bank_file" class="form-label">
+                                        <strong>Bank Slip/Receipt</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="file"
+                                           class="form-control"
+                                           id="bank_file"
+                                           name="receipt_file"
+                                           accept=".jpg,.jpeg,.png,.pdf">
+                                    <small class="text-muted">Upload bank transfer receipt or confirmation</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cheque Fields -->
+                    <div id="cheque_fields" class="payment-fields" style="display:none">
+                        <div class="card border-warning mb-3">
+                            <div class="card-header bg-warning bg-opacity-10">
+                                <h6 class="mb-0 text-warning">
+                                    <i class="fas fa-money-check"></i> Cheque Payment
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label for="cheque_num" class="form-label">
+                                        <strong>Cheque Number</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="cheque_num"
+                                           name="cheque_number"
+                                           placeholder="e.g., 123456">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cheque_bank" class="form-label">
+                                        <strong>Bank Name</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="cheque_bank"
+                                           name="cheque_bank"
+                                           placeholder="e.g., KCB Bank">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cheque_date" class="form-label">
+                                        <strong>Cheque Date</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date"
+                                           class="form-control"
+                                           id="cheque_date"
+                                           name="cheque_date">
+                                </div>
+                                <div>
+                                    <label for="cheque_file" class="form-label">
+                                        <strong>Cheque Image/Scan</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="file"
+                                           class="form-control"
+                                           id="cheque_file"
+                                           name="receipt_file"
+                                           accept=".jpg,.jpeg,.png,.pdf">
+                                    <small class="text-muted">Upload a clear image of the cheque</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cash Fields -->
+                    <div id="cash_fields" class="payment-fields" style="display:none">
+                        <div class="card border-secondary mb-3">
+                            <div class="card-header bg-secondary bg-opacity-10">
+                                <h6 class="mb-0 text-secondary">
+                                    <i class="fas fa-money-bill-wave"></i> Cash Payment
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-warning mb-3">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>Important:</strong> Ensure you receive an official receipt from the property management office.
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cash_receipt" class="form-label">
+                                        <strong>Receipt Number</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="cash_receipt"
+                                           name="cash_receipt_number"
+                                           placeholder="e.g., RCT-001234">
+                                    <small class="text-muted">As shown on your official receipt</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cash_date" class="form-label">
+                                        <strong>Payment Date</strong>
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date"
+                                           class="form-control"
+                                           id="cash_date"
+                                           name="cash_payment_date">
+                                </div>
+                                <div>
+                                    <label for="cash_file" class="form-label">
+                                        <strong>Receipt Photo</strong>
+                                        <span class="text-muted">(Optional but recommended)</span>
+                                    </label>
+                                    <input type="file"
+                                           class="form-control"
+                                           id="cash_file"
+                                           name="receipt_file"
+                                           accept=".jpg,.jpeg,.png,.pdf">
+                                    <small class="text-muted">Upload a photo of your receipt for records</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Instructions (Dynamic) -->
+                    <div id="payment_instructions" class="alert alert-info" style="display:none">
+                        <strong><i class="fas fa-info-circle"></i> Payment Instructions:</strong>
+                        <div id="instructionsText" class="mt-2"></div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary btn-lg" id="submitPaymentBtn">
+                        <span class="spinner-border spinner-border-sm d-none me-2" id="paymentSpinner"></span>
+                        <i class="fas fa-paper-plane"></i> Submit Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Payment Fields Animation */
+.payment-fields {
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Modal Body Scrolling */
+#paymentModal .modal-body {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* Card Styling */
+.payment-fields .card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+}
+
+.payment-fields .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* Form Control Focus */
+.payment-fields .form-control:focus,
+.payment-fields .form-select:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* File Input Styling */
+.payment-fields input[type="file"] {
+    cursor: pointer;
+}
+
+.payment-fields input[type="file"]::file-selector-button {
+    padding: 0.375rem 0.75rem;
+    margin-right: 0.75rem;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: all 0.15s ease-in-out;
+}
+
+.payment-fields input[type="file"]::file-selector-button:hover {
+    background-color: #e9ecef;
+}
+
+/* Required Field Indicator */
+.text-danger {
+    color: #dc3545 !important;
+}
+
+/* Alert Styling */
+.alert {
+    border-radius: 0.5rem;
+}
+
+/* Submit Button Loading State */
+#submitPaymentBtn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Modal Header */
+.modal-header {
+    border-bottom: 2px solid rgba(255,255,255,0.1);
+}
+
+/* Card Headers */
+.payment-fields .card-header {
+    border-bottom: 2px solid rgba(0,0,0,0.05);
+    font-weight: 600;
+}
+
+/* Smooth Transitions */
+.payment-fields input,
+.payment-fields select,
+.payment-fields textarea {
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+/* Small Text Styling */
+.payment-fields small {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+/* Balance Display */
+#balanceAmount {
+    font-weight: 600;
+    color: #0d6efd;
+}
+
+/* Amount Input */
+#amount {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+</style>

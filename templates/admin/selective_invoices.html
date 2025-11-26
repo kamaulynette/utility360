@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Invoices - Select Tenants{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-file-invoice"></i> Generate Invoices</h1>
+    <a href="{{ url_for('invoices') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Invoices
+    </a>
+</div>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i>
+    <strong>Selective Invoice Generation:</strong> Choose specific tenants to generate invoices for.
+    Tenants with pending invoices or no consumption data will be skipped.
+</div>
+
+<form method="POST" action="{{ url_for('selective_invoices') }}" id="invoiceForm">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-users"></i> Select Tenants
+            </h5>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAll()">
+                    <i class="fas fa-check-double"></i> Select All
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAll()">
+                    <i class="fas fa-times"></i> Deselect All
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if tenants %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;">
+                                <input type="checkbox" class="form-check-input" id="selectAllCheckbox" onchange="toggleAll(this)">
+                            </th>
+                            <th>Tenant Name</th>
+                            <th>Property</th>
+                            <th>Unit</th>
+                            <th>Meters</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tenant in tenants %}
+                        <tr class="{% if tenant.has_pending_invoice %}table-warning{% elif not tenant.has_readings %}table-secondary{% endif %}">
+                            <td>
+                                {% if not tenant.has_pending_invoice and tenant.has_readings and tenant.meters_count > 0 %}
+                                <input type="checkbox"
+                                       class="form-check-input tenant-checkbox"
+                                       name="tenant_ids"
+                                       value="{{ tenant._id }}">
+                                {% else %}
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       disabled>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ tenant.full_name }}</strong><br>
+                                <small class="text-muted">{{ tenant.email }}</small>
+                            </td>
+                            <td>{{ tenant.property_name }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ tenant.unit_number }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-tachometer-alt"></i> {{ tenant.meters_count }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if tenant.has_pending_invoice %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-exclamation-triangle"></i> Has Pending Invoice
+                                </span>
+                                {% elif not tenant.has_readings %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-info-circle"></i> No Readings
+                                </span>
+                                {% elif tenant.meters_count == 0 %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-ban"></i> No Meters
+                                </span>
+                                {% else %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle"></i> Ready
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4">
+                <div class="alert alert-light border">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>Total Tenants:</strong> {{ tenants|length }}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Ready:</strong>
+                            <span class="text-success">
+                                {% set ready_count = tenants|rejectattr('has_pending_invoice')|selectattr('has_readings')|selectattr('meters_count', 'gt', 0)|list|length %}
+                                {{ ready_count }}
+                            </span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Pending Invoices:</strong>
+                            <span class="text-warning">
+                                {{ tenants|selectattr('has_pending_invoice')|list|length }}
+                            </span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>No Readings:</strong>
+                            <span class="text-muted">
+                                {{ tenants|rejectattr('has_readings')|list|length }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-3">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-info btn-lg w-100" id="previewBtn" onclick="previewInvoices()">
+                            <i class="fas fa-eye"></i> Preview Invoices
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="btn-group w-100" role="group">
+                            <button type="button" class="btn btn-primary btn-lg dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-file-invoice"></i> Generate
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end w-100">
+                                <li>
+                                    <button type="button" class="dropdown-item" onclick="generateInvoices('both')">
+                                        <i class="fas fa-files"></i> Rent + Utilities
+                                    </button>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <button type="button" class="dropdown-item" onclick="generateInvoices('rent')">
+                                        <i class="fas fa-home"></i> Rent Only
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" class="dropdown-item" onclick="generateInvoices('utility')">
+                                        <i class="fas fa-droplet"></i> Utilities Only
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden input for invoice type -->
+            <input type="hidden" name="invoice_type" id="invoiceTypeInput" value="both">
+
+            <!-- Preview Modal -->
+            <div class="modal fade" id="previewModal" tabindex="-1">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header bg-info text-white">
+                            <h5 class="modal-title"><i class="fas fa-eye"></i> Invoice Preview</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body" id="previewContent">
+                            <div class="text-center py-5">
+                                <div class="spinner-border" role="status"></div>
+                                <p class="mt-3">Loading preview...</p>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-primary" onclick="confirmGenerate()">
+                                <i class="fas fa-check"></i> Confirm & Generate
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-users-slash fa-3x text-muted mb-3"></i>
+                <h5>No Active Tenants</h5>
+                <p class="text-muted">Add tenants to start generating invoices</p>
+                <a href="{{ url_for('tenants') }}" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Add Tenant
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<div class="card mt-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="fas fa-question-circle"></i> Invoice Generation Guide</h5>
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h6 class="text-primary"><i class="fas fa-home"></i> Rent Invoices</h6>
+                <ul class="small">
+                    <li>Generated once per month</li>
+                    <li>Fixed 30-day payment deadline</li>
+                    <li>Based on tenant's rent amount</li>
+                    <li>Cannot be skipped if rent exists</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-success"><i class="fas fa-tint"></i> Utilities Invoices</h6>
+                <ul class="small">
+                    <li>Generated per month per meter</li>
+                    <li>Configurable payment deadline</li>
+                    <li>Based on recorded meter readings</li>
+                    <li>Can be paid independently of rent</li>
+                </ul>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-info">Requirements</h6>
+                <ul class="small">
+                    <li>Tenant must have assigned meters</li>
+                    <li>Meters must have recorded readings</li>
+                    <li>No pending invoice for current billing period</li>
+                    <li>Tenant account must be active</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-info">What Happens</h6>
+                <ul class="small">
+                    <li>Separate invoices generated for rent & utilities</li>
+                    <li>Tax (16%) automatically calculated</li>
+                    <li>Credit balance applied sequentially</li>
+                    <li>Email notifications sent per invoice</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleAll(checkbox) {
+    const checkboxes = document.querySelectorAll('.tenant-checkbox');
+    checkboxes.forEach(cb => {
+        if (!cb.disabled) {
+            cb.checked = checkbox.checked;
+        }
+    });
+    updateButtonText();
+}
+
+function selectAll() {
+    const checkboxes = document.querySelectorAll('.tenant-checkbox');
+    checkboxes.forEach(cb => {
+        if (!cb.disabled) {
+            cb.checked = true;
+        }
+    });
+    document.getElementById('selectAllCheckbox').checked = true;
+    updateButtonText();
+}
+
+function deselectAll() {
+    const checkboxes = document.querySelectorAll('.tenant-checkbox');
+    checkboxes.forEach(cb => {
+        cb.checked = false;
+    });
+    document.getElementById('selectAllCheckbox').checked = false;
+    updateButtonText();
+}
+
+function updateButtonText() {
+    const checked = document.querySelectorAll('.tenant-checkbox:checked').length;
+    const btn = document.getElementById('generateBtn');
+
+    if (checked === 0) {
+        btn.innerHTML = '<i class="fas fa-file-invoice"></i> Generate Invoices for Selected Tenants';
+        btn.disabled = true;
+    } else {
+        btn.innerHTML = `<i class="fas fa-file-invoice"></i> Generate ${checked} Invoice(s)`;
+        btn.disabled = false;
+    }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('.tenant-checkbox');
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateButtonText);
+    });
+    updateButtonText();
+});
+
+// Preview invoices
+async function previewInvoices() {
+    const checked = document.querySelectorAll('.tenant-checkbox:checked');
+    
+    if (checked.length === 0) {
+        alert('Please select at least one tenant');
+        return;
+    }
+
+    const tenantIds = Array.from(checked).map(cb => cb.value);
+    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    modal.show();
+
+    try {
+        const response = await fetch('/api/invoice-preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tenant_ids: tenantIds })
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            document.getElementById('previewContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> ${data.error}
+                </div>
+            `;
+            return;
+        }
+
+        let html = `
+            <div class="alert alert-info">
+                <strong><i class="fas fa-info-circle"></i> Preview Summary</strong><br>
+                Ready to generate: <strong>${data.ready_count}</strong> | Skipped: <strong>${data.skipped_count}</strong>
+            </div>
+        `;
+
+        if (data.previews.length === 0) {
+            html += '<p class="text-muted">No invoices to preview</p>';
+        } else {
+            data.previews.forEach(preview => {
+                if (preview.status === 'ready') {
+                    // Separate line items into rent and utilities
+                    const rentItems = preview.line_items.filter(item => item.type === 'rent');
+                    const utilityItems = preview.line_items.filter(item => item.type === 'utility');
+                    
+                    html += `
+                        <div class="card mb-3">
+                            <div class="card-header bg-primary bg-opacity-10">
+                                <strong>${preview.tenant_name}</strong> (Unit ${preview.unit})
+                                <span class="badge bg-success float-end">Ready</span>
+                            </div>
+                            <div class="card-body">
+                    `;
+                    
+                    // Rent Section
+                    if (rentItems.length > 0) {
+                        const rentSubtotal = rentItems.reduce((sum, item) => sum + item.amount, 0);
+                        html += `
+                            <div class="mb-3 pb-3 border-bottom">
+                                <h6 class="text-primary"><i class="fas fa-home"></i> Rent Invoice</h6>
+                                <table class="table table-sm mb-2">
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Rent Amount:</strong></td>
+                                            <td>KES ${rentSubtotal.toLocaleString('en-KE', {minimumFractionDigits: 2})}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Due in:</strong></td>
+                                            <td><span class="badge bg-primary">30 days (Fixed)</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+                    
+                    // Utilities Section
+                    if (utilityItems.length > 0) {
+                        const utilitySubtotal = utilityItems.reduce((sum, item) => sum + item.amount, 0);
+                        html += `
+                            <div class="mb-3">
+                                <h6 class="text-success"><i class="fas fa-tint"></i> Utilities Invoice</h6>
+                                <div class="small text-muted mb-2">
+                                    ${utilityItems.map(item => `<div>• ${item.description}: KES ${item.amount.toLocaleString('en-KE', {minimumFractionDigits: 2})}</div>`).join('')}
+                                </div>
+                                <table class="table table-sm mb-2">
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Utilities Subtotal:</strong></td>
+                                            <td>KES ${utilitySubtotal.toLocaleString('en-KE', {minimumFractionDigits: 2})}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Due in:</strong></td>
+                                            <td>
+                                                <span class="badge bg-success">
+                                                    ${preview.deadline_days} day${preview.deadline_days !== 1 ? 's' : ''}
+                                                    ${preview.deadline_hours > 0 ? ` + ${preview.deadline_hours}h` : ''}
+                                                    ${preview.deadline_minutes > 0 ? ` + ${preview.deadline_minutes}m` : ''}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+                    
+                    // Credit applied section
+                    if (preview.credit_balance > 0) {
+                        html += `
+                            <div class="alert alert-info py-2 mb-2">
+                                <strong>Credit Balance Applied:</strong> -KES ${preview.credit_balance.toLocaleString('en-KE', {minimumFractionDigits: 2})}
+                            </div>
+                        `;
+                    }
+                    
+                    // Total Summary
+                    html += `
+                        <div class="alert alert-primary py-2 mb-0">
+                            <strong>Total Balance Due:</strong> KES ${preview.balance_due.toLocaleString('en-KE', {minimumFractionDigits: 2})}
+                        </div>
+                    `;
+                    
+                    html += `
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="card mb-3 border-secondary">
+                            <div class="card-header bg-secondary bg-opacity-10">
+                                ${preview.tenant_name}
+                                <span class="badge bg-secondary float-end">Skipped</span>
+                            </div>
+                            <div class="card-body">
+                                <small class="text-muted"><i class="fas fa-ban"></i> ${preview.reason}</small>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        document.getElementById('previewContent').innerHTML = html;
+
+    } catch (error) {
+        console.error('Preview error:', error);
+        document.getElementById('previewContent').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> Error loading preview
+            </div>
+        `;
+    }
+}
+
+// Confirm and generate from preview
+function confirmGenerate() {
+    bootstrap.Modal.getInstance(document.getElementById('previewModal')).hide();
+    document.getElementById('invoiceForm').submit();
+}
+
+// Generate invoices with specific type
+function generateInvoices(invoiceType) {
+    const checked = document.querySelectorAll('.tenant-checkbox:checked');
+    
+    if (checked.length === 0) {
+        alert('Please select at least one tenant');
+        return;
+    }
+
+    // Set the invoice type
+    document.getElementById('invoiceTypeInput').value = invoiceType;
+    
+    // Show confirmation
+    let typeLabel = invoiceType === 'both' ? 'Rent + Utilities' : 
+                    invoiceType === 'rent' ? 'Rent Only' : 'Utilities Only';
+    
+    if (confirm(`Generate ${typeLabel} for ${checked.length} tenant(s)?`)) {
+        document.getElementById('invoiceForm').submit();
+    }
+}
+
+// Form submission
+document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+    const checked = document.querySelectorAll('.tenant-checkbox:checked').length;
+
+    if (checked === 0) {
+        e.preventDefault();
+        alert('Please select at least one tenant');
+        return false;
+    }
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating Invoices...';
+
+    return true;
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.table-warning {
+    background-color: rgba(255, 193, 7, 0.1);
+}
+
+.table-secondary {
+    background-color: rgba(108, 117, 125, 0.05);
+}
+
+.form-check-input:disabled {
+    cursor: not-allowed;
+}
+
+.badge {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.6rem;
+}
+</style>
+{% endblock %}

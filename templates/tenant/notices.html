@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}My Notices{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-bell"></i> My Notices</h1>
+    <div>
+        <button class="btn btn-outline-primary btn-sm" onclick="markAllRead()">
+            <i class="fas fa-check-double"></i> Mark All Read
+        </button>
+        <a href="{{ url_for('tenant_dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+{% if notifications %}
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4" id="noticeTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="unread-tab" data-bs-toggle="tab" data-bs-target="#unread" type="button">
+            <i class="fas fa-envelope"></i> Unread
+            <span class="badge bg-danger ms-1">
+                {{ notifications|rejectattr('is_read')|list|length }}
+            </span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button">
+            <i class="fas fa-list"></i> All Notices
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="noticeTabContent">
+    <!-- Unread Notices -->
+    <div class="tab-pane fade show active" id="unread" role="tabpanel">
+        {% set unread_notices = notifications|rejectattr('is_read')|list %}
+        {% if unread_notices %}
+        <div class="row g-4">
+            {% for notification in unread_notices %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100 notice-card unread-notice
+                            {% if notification.priority == 'urgent' %}border-danger border-3
+                            {% elif notification.priority == 'high' %}border-warning border-2
+                            {% endif %}"
+                     data-notice-id="{{ notification._id }}">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ notification.title }}</h6>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i>
+                                {{ notification.created_at.strftime('%b %d, %Y %I:%M %p') }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge
+                                        {% if notification.priority == 'urgent' %}bg-danger
+                                        {% elif notification.priority == 'high' %}bg-warning
+                                        {% elif notification.priority == 'low' %}bg-secondary
+                                        {% else %}bg-primary{% endif %}">
+                                {% if notification.priority == 'urgent' %}🚨
+                                {% elif notification.priority == 'high' %}⚠️
+                                {% elif notification.priority == 'low' %}📌
+                                {% else %}ℹ️{% endif %}
+                                {{ notification.priority|upper }}
+                            </span>
+                            <br>
+                            <span class="badge bg-danger mt-1">NEW</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text notice-message">
+                            {{ notification.message }}
+                        </p>
+
+                        <div class="d-grid mt-3">
+                            <button class="btn btn-sm btn-primary"
+                                    onclick="markAsRead('{{ notification._id }}')">
+                                <i class="fas fa-check"></i> Mark as Read
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                <h4>All Caught Up!</h4>
+                <p class="text-muted">You have no unread notices</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- All Notices -->
+    <div class="tab-pane fade" id="all" role="tabpanel">
+        <div class="row g-4">
+            {% for notification in notifications %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100 notice-card
+                            {% if not notification.is_read %}unread-notice{% endif %}
+                            {% if notification.priority == 'urgent' %}border-danger border-2
+                            {% elif notification.priority == 'high' %}border-warning
+                            {% endif %}"
+                     data-notice-id="{{ notification._id }}">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ notification.title }}</h6>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i>
+                                {{ notification.created_at.strftime('%b %d, %Y %I:%M %p') }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge
+                                        {% if notification.priority == 'urgent' %}bg-danger
+                                        {% elif notification.priority == 'high' %}bg-warning
+                                        {% elif notification.priority == 'low' %}bg-secondary
+                                        {% else %}bg-primary{% endif %}">
+                                {% if notification.priority == 'urgent' %}🚨
+                                {% elif notification.priority == 'high' %}⚠️
+                                {% elif notification.priority == 'low' %}📌
+                                {% else %}ℹ️{% endif %}
+                                {{ notification.priority|upper }}
+                            </span>
+                            {% if notification.is_read %}
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-check-circle"></i> Read
+                            </small>
+                            {% else %}
+                            <br>
+                            <span class="badge bg-danger mt-1">NEW</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text notice-message">
+                            {{ notification.message }}
+                        </p>
+
+                        {% if not notification.is_read %}
+                        <div class="d-grid mt-3">
+                            <button class="btn btn-sm btn-outline-primary"
+                                    onclick="markAsRead('{{ notification._id }}')">
+                                <i class="fas fa-check"></i> Mark as Read
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% if notification.is_read and notification.read_at %}
+                    <div class="card-footer bg-light">
+                        <small class="text-muted">
+                            <i class="fas fa-eye"></i>
+                            Read on {{ notification.read_at.strftime('%b %d, %Y %I:%M %p') }}
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="fas fa-bell-slash fa-4x text-muted mb-3"></i>
+        <h4>No Notices</h4>
+        <p class="text-muted">
+            You don't have any notices yet.<br>
+            Important announcements from management will appear here.
+        </p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Notice Info -->
+<div class="card mt-4 shadow-sm">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="fas fa-info-circle"></i> About Notices</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-primary">Priority Levels</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2">
+                        <span class="badge bg-danger">🚨 URGENT</span> - Immediate attention required
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-warning">⚠️ HIGH</span> - Important information
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-primary">ℹ️ NORMAL</span> - General announcements
+                    </li>
+                    <li class="mb-0">
+                        <span class="badge bg-secondary">📌 LOW</span> - Optional information
+                    </li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-primary">Tips</h6>
+                <ul class="small">
+                    <li>Check notices regularly for important updates</li>
+                    <li>Urgent notices require immediate attention</li>
+                    <li>Notices may also be sent to your email</li>
+                    <li>Contact management if you have questions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mark single notice as read
+function markAsRead(notificationId) {
+    fetch(`/tenant/notices/${notificationId}/read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Remove unread styling
+            const card = document.querySelector(`[data-notice-id="${notificationId}"]`);
+            if (card) {
+                card.classList.remove('unread-notice');
+                card.classList.remove('border-danger', 'border-warning', 'border-3', 'border-2');
+
+                // Remove NEW badge
+                const newBadge = card.querySelector('.badge.bg-danger');
+                if (newBadge && newBadge.textContent === 'NEW') {
+                    newBadge.remove();
+                }
+
+                // Remove mark as read button
+                const button = card.querySelector('button[onclick*="markAsRead"]');
+                if (button) {
+                    button.closest('.d-grid').remove();
+                }
+            }
+
+            // Update unread count
+            updateUnreadCount();
+
+            if (window.Utility360) {
+                window.Utility360.showToast('Notice marked as read', 'success');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error marking notice as read:', error);
+        if (window.Utility360) {
+            window.Utility360.showToast('Failed to mark notice as read', 'danger');
+        }
+    });
+}
+
+// Mark all notices as read
+function markAllRead() {
+    const unreadNotices = document.querySelectorAll('.unread-notice');
+
+    if (unreadNotices.length === 0) {
+        if (window.Utility360) {
+            window.Utility360.showToast('No unread notices', 'info');
+        }
+        return;
+    }
+
+    if (!confirm(`Mark all ${unreadNotices.length} notice(s) as read?`)) {
+        return;
+    }
+
+    const promises = [];
+
+    unreadNotices.forEach(card => {
+        const notificationId = card.dataset.noticeId;
+        if (notificationId) {
+            promises.push(
+                fetch(`/tenant/notices/${notificationId}/read`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+            );
+        }
+    });
+
+    Promise.all(promises)
+        .then(() => {
+            window.location.reload();
+        })
+        .catch(error => {
+            console.error('Error marking all notices as read:', error);
+            if (window.Utility360) {
+                window.Utility360.showToast('Failed to mark all notices as read', 'danger');
+            }
+        });
+}
+
+// Update unread count in badge
+function updateUnreadCount() {
+    fetch('/tenant/notices/unread-count')
+        .then(response => response.json())
+        .then(data => {
+            const badge = document.querySelector('#unread-tab .badge');
+            if (badge) {
+                badge.textContent = data.count;
+
+                // Update navbar badge if exists
+                const navBadge = document.querySelector('.navbar .badge[data-notices]');
+                if (navBadge) {
+                    if (data.count > 0) {
+                        navBadge.textContent = data.count;
+                        navBadge.style.display = 'inline';
+                    } else {
+                        navBadge.style.display = 'none';
+                    }
+                }
+            }
+        })
+        .catch(error => console.error('Error updating unread count:', error));
+}
+
+// Auto-update unread count every 60 seconds
+setInterval(updateUnreadCount, 60000);
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.notice-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notice-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.unread-notice {
+    background-color: #f8f9fa;
+}
+
+.notice-message {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.border-3 {
+    border-width: 3px !important;
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 0.35rem 0.65rem;
+}
+
+.nav-tabs .nav-link {
+    color: #495057;
+}
+
+.nav-tabs .nav-link.active {
+    font-weight: 600;
+}
+</style>
+{% endblock %}

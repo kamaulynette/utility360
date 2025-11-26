@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="mb-5">
+                <h1 class="display-5 fw-bold bg-gradient p-4 rounded text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <i class="fas fa-clock"></i> Payment Deadline Settings
+                </h1>
+                <p class="text-muted mt-3">Configure how many days, hours, and minutes tenants have to pay before the next invoice is generated.</p>
+            </div>
+
+            <!-- Settings Card -->
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-body p-5">
+                    <form method="POST" action="{{ url_for('configure_payment_deadline') }}">
+                        <!-- RENT SECTION -->
+                        <div class="mb-5 pb-4 border-bottom">
+                            <h5 class="fw-bold text-primary mb-4">
+                                <i class="fas fa-home"></i> Rent Payment Deadline
+                            </h5>
+                            <p class="text-muted small mb-4">Rent always has a fixed 30-day payment deadline</p>
+                            <div class="alert alert-info" role="alert">
+                                <i class="fas fa-info-circle"></i> Rent invoices are always due <strong>30 days</strong> from invoice date (non-configurable)
+                            </div>
+                        </div>
+
+                        <!-- UTILITIES SECTION -->
+                        <div class="mb-5 pb-4">
+                            <h5 class="fw-bold text-success mb-4">
+                                <i class="fas fa-tint"></i> Utilities Payment Deadline
+                            </h5>
+                            <p class="text-muted small mb-4">Set when utility payments are due after readings are recorded</p>
+
+                            <!-- Utility Days Input -->
+                            <div class="mb-4">
+                                <label for="utility_deadline_days" class="form-label fw-semibold">
+                                    <i class="fas fa-calendar-day text-success"></i> Days Until Utility Payment Due
+                                </label>
+                                <div class="input-group input-group-lg">
+                                    <input type="number" class="form-control" id="utility_deadline_days" name="utility_deadline_days" 
+                                           value="{{ settings.get('utility_deadline_days', 0) }}" min="0" max="90" required>
+                                    <span class="input-group-text bg-light">days</span>
+                                </div>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle"></i> Default: 0 days (due immediately when reading is recorded)
+                                </small>
+                            </div>
+
+                            <!-- Utility Hours Input -->
+                            <div class="mb-4">
+                                <label for="utility_deadline_hours" class="form-label fw-semibold">
+                                    <i class="fas fa-hourglass-half text-success"></i> Additional Hours
+                                </label>
+                                <div class="input-group input-group-lg">
+                                    <input type="number" class="form-control" id="utility_deadline_hours" name="utility_deadline_hours" 
+                                           value="{{ settings.get('utility_deadline_hours', 0) }}" min="0" max="23" required>
+                                    <span class="input-group-text bg-light">hours</span>
+                                </div>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle"></i> Range: 0-23 hours
+                                </small>
+                            </div>
+
+                            <!-- Utility Minutes Input -->
+                            <div class="mb-4">
+                                <label for="utility_deadline_minutes" class="form-label fw-semibold">
+                                    <i class="fas fa-stopwatch text-success"></i> Additional Minutes
+                                </label>
+                                <div class="input-group input-group-lg">
+                                    <input type="number" class="form-control" id="utility_deadline_minutes" name="utility_deadline_minutes" 
+                                           value="{{ settings.get('utility_deadline_minutes', 0) }}" min="0" max="59" required>
+                                    <span class="input-group-text bg-light">minutes</span>
+                                </div>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle"></i> Range: 0-59 minutes
+                                </small>
+                            </div>
+
+                            <!-- Current Utility Deadline Display -->
+                            <div class="alert alert-success mt-5 mb-4" role="alert">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-calculator"></i> Utilities Payment Timeline
+                                </h6>
+                                <p class="mb-0">
+                                    Utility payment due: <strong id="utility-deadline-display">Today (immediately)</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reminder Days Input -->
+                        <div class="mb-5">
+                            <label for="reminder_days" class="form-label fw-semibold">
+                                <i class="fas fa-bell text-warning"></i> Payment Reminder (Days Before Due)
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <input type="number" class="form-control" id="reminder_days" name="reminder_days" 
+                                       value="{{ settings.get('reminder_days', 5) }}" min="0" max="90">
+                                <span class="input-group-text bg-light">days before</span>
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                <i class="fas fa-info-circle"></i> Tenants will receive a reminder this many days before the due date
+                            </small>
+                        </div>
+
+                        <!-- Example -->
+                        <div class="card bg-light border-0 mb-5">
+                            <div class="card-body">
+                                <h6 class="card-title fw-semibold">
+                                    <i class="fas fa-lightbulb"></i> Examples
+                                </h6>
+                                <div class="small">
+                                    <p class="mb-2"><strong>Example 1:</strong> Rent → always 30 days | Utilities → 0 days (immediate)</p>
+                                    <p class="mb-2"><strong>Example 2:</strong> Rent → always 30 days | Utilities → 7 days after reading</p>
+                                    <p class="mb-0"><strong>Example 3:</strong> Rent → always 30 days | Utilities → 15 days, 6 hours after reading</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary btn-lg flex-grow-1">
+                                <i class="fas fa-save"></i> Save Settings
+                            </button>
+                            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-lg flex-grow-1">
+                                <i class="fas fa-arrow-left"></i> Back
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light fw-semibold">
+                    <i class="fas fa-lightning-bolt"></i> Quick Presets
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <button type="button" class="btn btn-outline-primary w-100 preset-btn" data-days="7" data-hours="0" data-minutes="0">
+                                1 Week
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="button" class="btn btn-outline-primary w-100 preset-btn" data-days="14" data-hours="0" data-minutes="0">
+                                2 Weeks
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="button" class="btn btn-outline-primary w-100 preset-btn" data-days="30" data-hours="0" data-minutes="0">
+                                1 Month (30 days)
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <button type="button" class="btn btn-outline-primary w-100 preset-btn" data-days="5" data-hours="12" data-minutes="30">
+                                5.5 Days
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .input-group-lg .form-control {
+        font-size: 1.1rem;
+        padding: 0.75rem 1rem;
+    }
+
+    .input-group-lg .input-group-text {
+        font-weight: 600;
+        padding: 0.75rem 1rem;
+    }
+
+    .form-label {
+        margin-bottom: 0.75rem;
+        color: #333;
+    }
+
+    .preset-btn {
+        transition: all 0.3s ease;
+    }
+
+    .preset-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .alert-info {
+        border-left: 4px solid #0d6efd;
+    }
+</style>
+
+<script>
+    // Utility deadline display
+    const utilDaysInput = document.getElementById('utility_deadline_days');
+    const utilHoursInput = document.getElementById('utility_deadline_hours');
+    const utilMinutesInput = document.getElementById('utility_deadline_minutes');
+    const utilDeadlineDisplay = document.getElementById('utility-deadline-display');
+
+    function updateUtilityDeadlineDisplay() {
+        const days = parseInt(utilDaysInput.value) || 0;
+        const hours = parseInt(utilHoursInput.value) || 0;
+        const minutes = parseInt(utilMinutesInput.value) || 0;
+
+        let parts = [];
+        if (days > 0) parts.push(`${days} day${days !== 1 ? 's' : ''}`);
+        if (hours > 0) parts.push(`${hours} hour${hours !== 1 ? 's' : ''}`);
+        if (minutes > 0) parts.push(`${minutes} minute${minutes !== 1 ? 's' : ''}`);
+
+        if (parts.length === 0) {
+            utilDeadlineDisplay.textContent = 'Today (immediately)';
+        } else {
+            utilDeadlineDisplay.textContent = parts.join(', ');
+        }
+    }
+
+    // Update on input change
+    utilDaysInput.addEventListener('change', updateUtilityDeadlineDisplay);
+    utilHoursInput.addEventListener('change', updateUtilityDeadlineDisplay);
+    utilMinutesInput.addEventListener('change', updateUtilityDeadlineDisplay);
+
+    // Initialize
+    updateUtilityDeadlineDisplay();
+</script>
+{% endblock %}

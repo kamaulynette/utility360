@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Meter Readings{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Meter Readings</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReadingModal">
+        <i class="fas fa-plus"></i> Record Reading
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if readings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Meter Number</th>
+                        <th>Type</th>
+                        <th>Previous</th>
+                        <th>Current</th>
+                        <th>Consumption</th>
+                        <th>Invoice Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reading in readings %}
+                    <tr>
+                        <td>{{ reading.reading_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ reading.meter_number }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ reading.meter_type|title }}</span>
+                        </td>
+                        <td>{{ "%.2f"|format(reading.previous_reading) }}</td>
+                        <td>{{ "%.2f"|format(reading.current_reading) }}</td>
+                        <td><strong>{{ "%.2f"|format(reading.consumption) }}</strong></td>
+                        <td>
+                            {% if reading.invoice_status == 'paid' %}
+                                <span class="badge bg-success" title="Invoice paid - meters will be reset">
+                                    <i class="fas fa-check-circle"></i> Paid
+                                </span>
+                            {% elif reading.invoice_status == 'partial' %}
+                                <span class="badge bg-warning" title="Invoice partially paid">
+                                    <i class="fas fa-hourglass-half"></i> Partial
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger" title="Invoice not paid yet">
+                                    <i class="fas fa-clock"></i> Unpaid
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-tachometer-alt fa-3x text-muted mb-3"></i>
+            <h5>No readings recorded yet</h5>
+            <p class="text-muted">Start recording meter readings for your tenants</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Reading Modal -->
+<div class="modal fade" id="addReadingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Record Meter Reading</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_reading') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select Meter</label>
+                        <select class="form-select" name="meter_id" id="meterSelect" required>
+                            <option value="">Choose a meter...</option>
+                            {% for meter in meters %}
+                            <option value="{{ meter._id }}"
+                                    data-last-reading="{{ meter.last_reading }}"
+                                    data-type="{{ meter.meter_type }}">
+                                {{ meter.meter_number }} - {{ meter.unit_number }} ({{ meter.meter_type|title }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info" id="meterInfo" style="display: none;">
+                        <small>
+                            <strong>Last Reading:</strong> <span id="lastReading">0</span><br>
+                            <strong>Type:</strong> <span id="meterType">-</span>
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Current Reading</label>
+                        <input type="number" class="form-control" name="current_reading"
+                               id="currentReading" step="0.01" min="0" required>
+                        <small class="text-muted">Enter the current meter reading value</small>
+                    </div>
+
+                    <div class="alert alert-warning" id="consumptionPreview" style="display: none;">
+                        <strong>Consumption:</strong> <span id="consumptionValue">0</span> units
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Record Reading</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize meter select with reading info
+    U360.meters.initMeterSelect('meterSelect', 'meterInfo', 'lastReading', 'meterType');
+
+    // Consumption preview
+    const currentReadingInput = document.getElementById('currentReading');
+    const meterSelect = document.getElementById('meterSelect');
+
+    if (currentReadingInput && meterSelect) {
+        currentReadingInput.addEventListener('input', function() {
+            const selectedOption = meterSelect.options[meterSelect.selectedIndex];
+            const lastReading = parseFloat(selectedOption.dataset.lastReading) || 0;
+            const currentReading = parseFloat(this.value) || 0;
+
+            if (currentReading >= lastReading) {
+                const consumption = currentReading - lastReading;
+                document.getElementById('consumptionValue').textContent = consumption.toFixed(2);
+                document.getElementById('consumptionPreview').style.display = 'block';
+            } else {
+                document.getElementById('consumptionPreview').style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

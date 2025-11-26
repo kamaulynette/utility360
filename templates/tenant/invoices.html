@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}My Invoices{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-file-invoice"></i> My Invoices</h1>
+    <a href="{{ url_for('tenant_dashboard') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+{% if invoices %}
+<!-- Split by Invoice Type -->
+<div class="row g-4">
+    <!-- Rent Invoices Section -->
+    <div class="col-12">
+        <h4 class="mb-3">
+            <i class="fas fa-home text-primary"></i> Rent Invoices
+        </h4>
+        <div class="card shadow-sm border-primary">
+            <div class="card-body">
+                {% set rent_invoices = invoices | selectattr('invoice_type', 'equalto', 'rent') | list %}
+                {% if rent_invoices %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th><i class="fas fa-home"></i> Invoice #</th>
+                                <th>Date</th>
+                                <th>Due Date</th>
+                                <th>Amount</th>
+                                <th>Balance</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invoice in rent_invoices %}
+                            <tr>
+                                <td><strong>{{ invoice.invoice_number }}</strong></td>
+                                <td>{{ invoice.invoice_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ invoice.due_date.strftime('%Y-%m-%d') }}</td>
+                                <td><span class="badge bg-primary">KES {{ "%.2f"|format(invoice.total_amount) }}</span></td>
+                                <td>
+                                    <strong class="{% if invoice.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        KES {{ "%.2f"|format(invoice.balance) }}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {% if invoice.status == 'paid' %}
+                                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Paid</span>
+                                    {% elif invoice.status == 'partial' %}
+                                    <span class="badge bg-info"><i class="fas fa-hourglass-half"></i> Partially Paid</span>
+                                    {% else %}
+                                    <span class="badge bg-warning"><i class="fas fa-clock"></i> Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_invoice', invoice_id=invoice._id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                    {% if invoice.balance > 0 %}
+                                    <button class="btn btn-sm btn-success"
+                                            onclick="openPaymentModal('{{ invoice._id }}', '{{ invoice.invoice_number }}', {{ invoice.balance }})"
+                                            title="Pay remaining balance">
+                                        <i class="fas fa-credit-card"></i> {% if invoice.status == 'partial' %}Pay Balance{% else %}Pay{% endif %}
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-home fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No rent invoices</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Utilities Invoices Section -->
+    <div class="col-12">
+        <h4 class="mb-3">
+            <i class="fas fa-tint text-success"></i> Utilities Invoices
+        </h4>
+        <div class="card shadow-sm border-success">
+            <div class="card-body">
+                {% set utility_invoices = invoices | selectattr('invoice_type', 'equalto', 'utility') | list %}
+                {% if utility_invoices %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th><i class="fas fa-tint"></i> Invoice #</th>
+                                <th>Date</th>
+                                <th>Due Date</th>
+                                <th>Amount</th>
+                                <th>Balance</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invoice in utility_invoices %}
+                            <tr>
+                                <td><strong>{{ invoice.invoice_number }}</strong></td>
+                                <td>{{ invoice.invoice_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ invoice.due_date.strftime('%Y-%m-%d') }}</td>
+                                <td><span class="badge bg-success">KES {{ "%.2f"|format(invoice.total_amount) }}</span></td>
+                                <td>
+                                    <strong class="{% if invoice.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                        KES {{ "%.2f"|format(invoice.balance) }}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {% if invoice.status == 'paid' %}
+                                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Paid</span>
+                                    {% elif invoice.status == 'partial' %}
+                                    <span class="badge bg-info"><i class="fas fa-hourglass-half"></i> Partially Paid</span>
+                                    {% else %}
+                                    <span class="badge bg-warning"><i class="fas fa-clock"></i> Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_invoice', invoice_id=invoice._id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                    {% if invoice.balance > 0 %}
+                                    <button class="btn btn-sm btn-success"
+                                            onclick="openPaymentModal('{{ invoice._id }}', '{{ invoice.invoice_number }}', {{ invoice.balance }})"
+                                            title="Pay remaining balance">
+                                        <i class="fas fa-credit-card"></i> {% if invoice.status == 'partial' %}Pay Balance{% else %}Pay{% endif %}
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-tint fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No utility invoices</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="text-center py-5">
+            <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+            <h5>No invoices yet</h5>
+            <p class="text-muted">Your invoices will appear here</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% include 'tenant/payment_modal.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/payment.js') }}"></script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.table td { vertical-align: middle; }
+.badge { font-size: 0.85rem; padding: 0.4rem 0.6rem; }
+.border-primary { border-left: 4px solid #0d6efd !important; }
+.border-success { border-left: 4px solid #198754 !important; }
+</style>
+{% endblock %}

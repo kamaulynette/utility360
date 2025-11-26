@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Settings{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Payment Settings</h1>
+
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="fas fa-cog"></i> Payment Methods Configuration</h5>
+    </div>
+    <div class="card-body">
+        {% if payment_methods %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Configuration</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for method in payment_methods %}
+                    <tr>
+                        <td>
+                            <strong>{{ method.name }}</strong>
+                            <br>
+                            <small class="text-muted">Type: {{ method.method_type }}</small>
+                        </td>
+                        <td>
+                            {% if method.is_enabled %}
+                            <span class="badge bg-success">Enabled</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Disabled</span>
+                            {% endif %}
+                            {% if method.is_default %}
+                            <span class="badge bg-primary">Default</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if method.prompt_message %}
+                            <small>{{ method.prompt_message[:50] }}...</small>
+                            {% elif method.instructions %}
+                            <small>{{ method.instructions[:50] }}...</small>
+                            {% else %}
+                            <small class="text-muted">No configuration</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editMethodModal"
+                                    onclick="editMethod('{{ method._id }}', '{{ method.name }}', {{ method.is_enabled|lower }}, '{{ method.prompt_message or '' }}', '{{ method.instructions or '' }}')">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-cog fa-3x text-muted mb-3"></i>
+            <h5>No payment methods configured</h5>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="fas fa-info-circle"></i> Payment Method Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <h6>Available Payment Methods:</h6>
+            <ul>
+                <li><strong>Simulation:</strong> Test payment method for development/testing</li>
+                <li><strong>M-Pesa:</strong> Kenyan mobile money payment (requires API credentials)</li>
+                <li><strong>Bank Transfer:</strong> Manual bank transfer with instructions</li>
+            </ul>
+            <h6 class="mt-3">Configuration Notes:</h6>
+            <ul>
+                <li>Tenants will only see enabled payment methods</li>
+                <li>All payments require admin verification for security</li>
+                <li>Configure M-Pesa credentials in .env file for live payments</li>
+                <li>Prompt messages help guide tenants through the payment process</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Method Modal -->
+<div class="modal fade" id="editMethodModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Payment Method</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('payment_settings') }}">
+                <div class="modal-body">
+                    <input type="hidden" id="method_id" name="method_id">
+
+                    <div class="mb-3">
+                        <label class="form-label">Method Name</label>
+                        <input type="text" class="form-control" id="method_name" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="is_enabled" name="is_enabled" value="true">
+                            <label class="form-check-label" for="is_enabled">
+                                Enable this payment method
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Prompt Message</label>
+                        <textarea class="form-control" name="prompt_message" id="prompt_message" rows="3"
+                                  placeholder="Message to show tenants when selecting this payment method"></textarea>
+                        <small class="text-muted">Optional: Guide tenants on how to use this method</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Instructions</label>
+                        <textarea class="form-control" name="instructions" id="instructions" rows="4"
+                                  placeholder="Detailed payment instructions (e.g., bank details, paybill number)"></textarea>
+                        <small class="text-muted">Optional: Detailed instructions for manual payment methods</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editMethod(id, name, enabled, promptMessage, instructions) {
+    $('#method_id').val(id);
+    $('#method_name').val(name);
+    $('#is_enabled').prop('checked', enabled);
+    $('#prompt_message').val(promptMessage);
+    $('#instructions').val(instructions);
+}
+</script>
+{% endblock %}

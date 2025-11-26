@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>My Dashboard</h1>
+    <div>
+        <a href="{{ url_for('tenant_profile') }}" class="btn btn-outline-primary">
+            <i class="fas fa-user"></i> Profile
+        </a>
+        <a href="{{ url_for('view_credit_balance') }}" class="btn btn-outline-success">
+            <i class="fas fa-wallet"></i> Credit: KES {{ "%.2f"|format(stats.credit_balance) }}
+        </a>
+    </div>
+</div>
+
+{% if property %}
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="fas fa-building"></i> My Rental Unit</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h4 class="text-primary">{{ property.property_name }}</h4>
+                <p class="mb-2"><i class="fas fa-map-marker-alt"></i> <strong>Address:</strong> {{ property.address }}</p>
+                <p class="mb-2"><i class="fas fa-door-open"></i> <strong>Unit:</strong> {{ tenant.unit_number }}</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <p class="mb-2"><strong>Member Since:</strong> {{ tenant.created_at.strftime('%B %d, %Y') }}</p>
+                <p class="mb-0"><strong>Status:</strong> <span class="badge bg-success">Active</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-tachometer-alt fa-3x text-primary mb-3"></i>
+                <h3>{{ stats.meters }}</h3>
+                <p class="text-muted mb-0">Active Meters</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-file-invoice fa-3x text-warning mb-3"></i>
+                <h3>{{ stats.pending_invoices }}</h3>
+                <p class="text-muted mb-0">Pending Invoices</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-money-bill-wave fa-3x text-danger mb-3"></i>
+                <h3>KES {{ "%.2f"|format(stats.pending_amount) }}</h3>
+                <p class="text-muted mb-0">Amount Due</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-wallet fa-3x text-success mb-3"></i>
+                <h3>KES {{ "%.2f"|format(stats.credit_balance) }}</h3>
+                <p class="text-muted mb-0">Credit Balance</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between">
+                    <h5 class="mb-0"><i class="fas fa-tachometer-alt"></i> My Meters</h5>
+                    <a href="{{ url_for('tenant_meters') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if meters %}
+                {% for meter in meters %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="mb-1">
+                            {% if meter.meter_type == 'water' %}<i class="fas fa-tint text-info"></i>
+                            {% elif meter.meter_type == 'electricity' %}<i class="fas fa-bolt text-warning"></i>
+                            {% else %}<i class="fas fa-fire text-danger"></i>{% endif %}
+                            {{ meter.meter_type|title }}
+                        </h6>
+                        <small class="text-muted">{{ meter.meter_number }}</small>
+                    </div>
+                    <span class="badge bg-secondary">Last: {{ meter.last_reading|default(0) }}</span>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">No meters assigned</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between">
+                    <h5 class="mb-0"><i class="fas fa-file-invoice"></i> Recent Invoices</h5>
+                    <a href="{{ url_for('tenant_invoices') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if invoices %}
+                {% for invoice in invoices %}
+                <a href="{{ url_for('view_invoice', invoice_id=invoice._id) }}" class="d-flex justify-content-between align-items-center mb-3 text-decoration-none">
+                    <div>
+                        <h6 class="mb-1">{{ invoice.invoice_number }}</h6>
+                        <small class="text-muted">Due: {{ invoice.due_date.strftime('%Y-%m-%d') }}</small>
+                    </div>
+                    <div class="text-end">
+                        <div class="mb-1"><strong class="text-danger">KES {{ "%.2f"|format(invoice.balance) }}</strong></div>
+                        <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'partial' %}info{% else %}warning{% endif %}">
+                            {{ invoice.status|title }}
+                        </span>
+                    </div>
+                </a>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">No invoices yet</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if stats.pending_invoices > 0 %}
+<div class="alert alert-warning mt-4">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+        <div class="flex-grow-1">
+            <h5 class="mb-1">Pending Payments</h5>
+            <p class="mb-0">You have {{ stats.pending_invoices }} unpaid invoice(s) totaling <strong>KES {{ "%.2f"|format(stats.pending_amount) }}</strong></p>
+        </div>
+        <a href="{{ url_for('tenant_invoices') }}" class="btn btn-warning">Pay Now</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

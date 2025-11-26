@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+        .content {
+            padding: 30px;
+        }
+        .payment-box {
+            background-color: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .payment-details {
+            margin: 10px 0;
+        }
+        .payment-details strong {
+            color: #28a745;
+        }
+        .checkmark {
+            font-size: 48px;
+            color: #28a745;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .button {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .footer {
+            background-color: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ Utility360</h1>
+            <p>Payment Confirmation</p>
+        </div>
+
+        <div class="content">
+            <div class="checkmark">✓</div>
+
+            <h2 style="text-align: center;">Payment {{ status|title }}!</h2>
+
+            <p>Hello {{ tenant_name }},</p>
+
+            <p>Your payment has been successfully {{ status }}.</p>
+
+            <div class="payment-box">
+                <div class="payment-details">
+                    <strong>Invoice Number:</strong> {{ invoice_number }}
+                </div>
+                <div class="payment-details">
+                    <strong>Amount Paid:</strong> KES {{ amount }}
+                </div>
+                <div class="payment-details">
+                    <strong>Status:</strong> {{ status|title }}
+                </div>
+            </div>
+
+            <p>Thank you for your payment. You can view your updated invoice and payment history in your dashboard.</p>
+
+            <center>
+                <a href="{{ url_for('login', _external=True) }}" class="button">View Dashboard</a>
+            </center>
+
+            <p style="margin-top: 30px; font-size: 14px; color: #666;">
+                If you have any questions about this payment, please contact your property manager.
+            </p>
+        </div>
+
+        <div class="footer">
+            <p>This is an automated message from Utility360. Please do not reply to this email.</p>
+            <p>© {{ now.strftime('%Y') }} Utility360. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
